@@ -1,0 +1,7 @@
+__pycache__/
+model/
+*.onnx
+*.npy
+.streamlit/secrets.toml
+.venv/
+dataset perahu comvis/
