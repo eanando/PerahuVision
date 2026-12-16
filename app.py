@@ -28,7 +28,9 @@ RELEASE_URL = "https://github.com/eanando/perahuvision/releases/download/v1.0/"
 MODEL_FILE = "vision_fp32.onnx"  # Gunakan vision_int8.onnx jika RAM server tidak mencukupi.
 TEXT_FILE = "text_e7.npy"
 CLASSES = ["Katinting", "Bagan Perahu", "Koli-koli"]
-MIN_SCORE = 0.15
+# Ambang awal dibuat lebih konservatif setelah contoh poster mendapat skor 0.17615.
+# Nilai ini tetap perlu divalidasi dengan kumpulan foto kelas dan non-kelas yang terpisah.
+MIN_SCORE = 0.20
 MIN_MARGIN = 0.01
 
 INFO = {
@@ -529,10 +531,10 @@ elif page == "Klasifikasi":
 
         if state == "outside":
             st.markdown(
-                """
+                f"""
                 <div class="pv-status pv-status-danger">
                   <div class="pv-status-title">Gambar mungkin di luar kategori</div>
-                  <div class="pv-status-copy">Skor kemiripan tertinggi berada di bawah ambang pemeriksaan. Unggah foto yang jelas menampilkan salah satu dari tiga jenis perahu.</div>
+                  <div class="pv-status-copy">Skor cosine tertinggi berada di bawah ambang {MIN_SCORE:.2f}. Sistem tidak menetapkan kelas. Unggah foto yang jelas menampilkan satu jenis perahu.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -586,43 +588,36 @@ elif page == "Klasifikasi":
             )
 
         with score_col:
-            order = result["order"]
+            st.markdown("### Perbandingan skor cosine similarity")
+            st.caption(
+                "Angka menunjukkan cosine similarity mentah, bukan probabilitas atau confidence. "
+                "Panjang bilah dinormalisasi hanya untuk membandingkan tiga kelas pada gambar ini."
+            )
             low = float(np.min(scores))
             high = float(np.max(scores))
             span = max(high - low, 1e-9)
-            rows = []
-            for idx in order:
+            for idx in result["order"]:
                 idx = int(idx)
-                bar_width = 12 + 88 * (float(scores[idx]) - low) / span
                 label = CLASSES[idx]
+                score = float(scores[idx])
+                relative = (score - low) / span
                 if idx == result["top_index"]:
                     suffix = " · Kandidat tertinggi" if state == "outside" else (" · Teratas" if state == "ambiguous" else " · Terpilih")
                 else:
                     suffix = ""
-                rows.append(
-                    f"""
-                    <div class="pv-score-row">
-                      <div class="pv-score-head"><span>{html.escape(label + suffix)}</span><span class="pv-score-number">{float(scores[idx]):.5f}</span></div>
-                      <div class="pv-track"><div class="pv-fill" style="width:{bar_width:.1f}%"></div></div>
-                    </div>
-                    """
-                )
-            score_summary = "".join(rows)
-            st.markdown(
-                f"""
-                <div class="pv-card">
-                  <div class="pv-card-title">Perbandingan skor cosine similarity</div>
-                  <div class="pv-card-copy">Nilai mentah cosine similarity; bukan probabilitas maupun confidence.</div>
-                  {score_summary}
-                  <div class="pv-card-copy">Skor tertinggi: {top_score:.5f} · Selisih dengan skor kedua: {margin:.5f}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+                value_col, score_col_inner = st.columns([4, 1])
+                with value_col:
+                    st.markdown(f"**{label}{suffix}**")
+                with score_col_inner:
+                    st.markdown(f"`{score:.5f}`")
+                st.progress(float(np.clip(relative, 0.0, 1.0)))
+            st.caption(
+                f"Skor tertinggi: {top_score:.5f} · Selisih dengan skor kedua: {margin:.5f}"
             )
 
         st.markdown(
             f"""
-            <div class="pv-note"><b>Catatan interpretasi:</b> cosine similarity mengukur kedekatan representasi gambar dan teks di ruang embedding CLIP. Ambang luar kategori ({MIN_SCORE:.2f}) dan ambang hasil ambigu ({MIN_MARGIN:.2f}) merupakan heuristik awal, bukan batas yang sudah tervalidasi. Kalibrasi lebih lanjut membutuhkan kumpulan foto tiga kelas dan foto non-perahu yang terpisah. Hasil perlu ditinjau secara manual, terutama pada gambar buram, objek jauh, atau banyak objek dalam satu foto.</div>
+            <div class="pv-note"><b>Catatan interpretasi:</b> cosine similarity mengukur kedekatan representasi gambar dan teks di ruang embedding CLIP. Ambang luar kategori ({MIN_SCORE:.2f}) dan ambang hasil ambigu ({MIN_MARGIN:.2f}) merupakan heuristik awal yang lebih konservatif, bukan batas yang sudah tervalidasi. Kalibrasi lebih lanjut membutuhkan kumpulan foto tiga kelas dan foto non-perahu yang terpisah. Hasil perlu ditinjau secara manual, terutama pada gambar buram, objek jauh, atau banyak objek dalam satu foto.</div>
             """,
             unsafe_allow_html=True,
         )
