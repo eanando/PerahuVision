@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import shutil
 import time
@@ -127,7 +128,10 @@ def get_prediction_state(scores: np.ndarray) -> dict:
 # -----------------------------------------------------------------------------
 # Tampilan
 # -----------------------------------------------------------------------------
-dark_mode = st.session_state.get("pv_dark_mode", False)
+# Inisialisasi state tema sebelum widget dibuat. Nilai toggle akan tersimpan
+# di session_state dan CSS akan dibangun ulang pada setiap rerun.
+if "pv_dark_mode" not in st.session_state:
+    st.session_state["pv_dark_mode"] = False
 
 # Header brand dan kontrol tema
 brand_col, theme_col = st.columns([5.8, 1.4], vertical_alignment="center")
@@ -145,7 +149,7 @@ with brand_col:
         unsafe_allow_html=True,
     )
 with theme_col:
-    dark_mode = st.toggle("🌙 Mode gelap", value=dark_mode, key="pv_dark_mode")
+    dark_mode = st.toggle("🌙 Mode gelap", key="pv_dark_mode", help="Aktifkan atau nonaktifkan tema gelap.")
 
 # Warna dibuat menggunakan CSS variables agar satu desain mendukung dua tema.
 if dark_mode:
@@ -309,6 +313,28 @@ st.markdown(
 )
 
 # Navigasi antarhalaman
+if "pv_navigation" not in st.session_state:
+    st.session_state["pv_navigation"] = "Beranda"
+
+def go_to_classification() -> None:
+    """Ubah navigasi melalui callback, sebelum widget radio dirender ulang."""
+    st.session_state["pv_navigation"] = "Klasifikasi"
+
+def save_uploaded_image() -> None:
+    """Salin file dari state widget ke state aplikasi yang tidak dihapus saat pindah halaman."""
+    upload = st.session_state.get("pv_image_upload_widget")
+    if upload is None:
+        return
+    raw = upload.getvalue()
+    if not raw:
+        return
+    signature = hashlib.sha256(raw).hexdigest()
+    if signature != st.session_state.get("pv_active_image"):
+        st.session_state["pv_uploaded_image_bytes"] = raw
+        st.session_state["pv_uploaded_image_name"] = upload.name
+        st.session_state["pv_active_image"] = signature
+        st.session_state.pop("pv_last_result", None)
+
 nav_col, _ = st.columns([5.7, 1.3])
 with nav_col:
     page = st.radio(
@@ -391,9 +417,13 @@ if page == "Beranda":
         """,
         unsafe_allow_html=True,
     )
-    if st.button("✦ Buka klasifikasi →", type="primary", use_container_width=True, key="go_classify"):
-        st.session_state["pv_navigation"] = "Klasifikasi"
-        st.rerun()
+    st.button(
+        "✦ Buka klasifikasi →",
+        type="primary",
+        use_container_width=True,
+        key="go_classify",
+        on_click=go_to_classification,
+    )
 
 # -----------------------------------------------------------------------------
 # Klasifikasi gambar
@@ -419,29 +449,51 @@ elif page == "Klasifikasi":
     st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
     upload_col, config_col = st.columns([1.05, 0.95], gap="large")
 
-    uploaded = None
     image = None
     image_bytes = None
+    image_name = None
     with upload_col:
         st.markdown('<div class="pv-card-title">01 / Unggah foto perahu</div>', unsafe_allow_html=True)
-        uploaded = st.file_uploader(
+        selected_upload = st.file_uploader(
             "Pilih satu gambar",
             type=["jpg", "jpeg", "png", "webp"],
             label_visibility="collapsed",
-            key="pv_image_upload",
+            key="pv_image_upload_widget",
+            on_change=save_uploaded_image,
+            help="Foto dan hasil analisis akan tetap tersimpan ketika kamu berpindah halaman selama sesi aplikasi masih aktif.",
         )
-        if uploaded is not None:
-            image_bytes = uploaded.getvalue()
+
+        # Jika file baru dipilih, simpan salinannya pada key aplikasi (bukan key widget).
+        # Key aplikasi tidak ikut dihapus Streamlit ketika widget uploader tidak dirender
+        # pada halaman lain.
+        if selected_upload is not None:
+            raw = selected_upload.getvalue()
+            signature = hashlib.sha256(raw).hexdigest()
+            if signature != st.session_state.get("pv_active_image"):
+                st.session_state["pv_uploaded_image_bytes"] = raw
+                st.session_state["pv_uploaded_image_name"] = selected_upload.name
+                st.session_state["pv_active_image"] = signature
+                st.session_state.pop("pv_last_result", None)
+
+        image_bytes = st.session_state.get("pv_uploaded_image_bytes")
+        image_name = st.session_state.get("pv_uploaded_image_name")
+        if image_bytes:
             try:
                 image = Image.open(BytesIO(image_bytes)).convert("RGB")
                 st.image(image, use_container_width=True)
-                st.caption(f"{html.escape(uploaded.name)} · {len(image_bytes) / (1024 * 1024):.2f} MB · {image.width} × {image.height} px")
+                st.caption(
+                    f"Foto tersimpan: {html.escape(image_name or 'gambar')} · "
+                    f"{len(image_bytes) / (1024 * 1024):.2f} MB · "
+                    f"{image.width} × {image.height} px"
+                )
+                if selected_upload is None:
+                    st.caption("Foto dipulihkan dari sesi sebelumnya. Pilih file baru di atas untuk menggantinya.")
             except Exception:
-                st.error("File tidak dapat dibaca sebagai gambar. Coba gunakan JPG, PNG, atau WEBP.")
+                st.error("File tersimpan tidak dapat dibaca sebagai gambar. Hapus lalu unggah ulang.")
                 image = None
         else:
             st.markdown(
-                '<div class="pv-note">Unggah foto yang menampilkan objek perahu dengan jelas. Hindari gambar yang terlalu gelap, buram, atau objek yang terlalu jauh.</div>',
+                '<div class="pv-note">Unggah foto yang menampilkan objek perahu dengan jelas. Foto dan hasil analisis akan tetap tersedia saat kamu berpindah tab dalam sesi yang sama.</div>',
                 unsafe_allow_html=True,
             )
 
@@ -473,13 +525,6 @@ elif page == "Klasifikasi":
             """,
             unsafe_allow_html=True,
         )
-
-    # Hapus hasil lama jika pengguna memilih gambar yang berbeda.
-    if uploaded is not None and image_bytes is not None:
-        signature = f"{uploaded.name}:{len(image_bytes)}:{hash(image_bytes)}"
-        if st.session_state.get("pv_active_image") != signature:
-            st.session_state["pv_active_image"] = signature
-            st.session_state.pop("pv_last_result", None)
 
     if analyze and image is not None:
         try:
@@ -516,7 +561,7 @@ elif page == "Klasifikasi":
             )
 
     saved = st.session_state.get("pv_last_result")
-    if saved and uploaded is not None and saved.get("image_signature") == st.session_state.get("pv_active_image"):
+    if saved and image_bytes is not None and saved.get("image_signature") == st.session_state.get("pv_active_image"):
         scores = np.asarray(saved["scores"], dtype=np.float32)
         result = get_prediction_state(scores)
         state = result["state"]
@@ -621,7 +666,7 @@ elif page == "Klasifikasi":
             """,
             unsafe_allow_html=True,
         )
-    elif uploaded is None:
+    elif image_bytes is None:
         st.markdown(
             '<div class="pv-note">Hasil klasifikasi akan ditampilkan di sini setelah kamu mengunggah gambar dan menekan tombol <b>Analisis gambar</b>.</div>',
             unsafe_allow_html=True,
