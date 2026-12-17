@@ -126,191 +126,326 @@ def get_prediction_state(scores: np.ndarray) -> dict:
 
 
 # -----------------------------------------------------------------------------
-# Tampilan
+# Tampilan dan tema
 # -----------------------------------------------------------------------------
-# Inisialisasi state tema sebelum widget dibuat. Nilai toggle akan tersimpan
-# di session_state dan CSS akan dibangun ulang pada setiap rerun.
-if "pv_dark_mode" not in st.session_state:
-    st.session_state["pv_dark_mode"] = False
+# Tema dikendalikan melalui callback dua tombol agar perubahan state selalu
+# terjadi sebelum halaman dirender ulang. Tema berlaku untuk semua komponen.
+if "pv_theme" not in st.session_state:
+    st.session_state["pv_theme"] = "light"
 
-# Header brand dan kontrol tema
-brand_col, theme_col = st.columns([5.8, 1.4], vertical_alignment="center")
+
+def set_theme(theme_name: str) -> None:
+    st.session_state["pv_theme"] = theme_name
+
+
+theme = st.session_state.get("pv_theme", "light")
+
+# Header aplikasi + pilihan tema eksplisit
+brand_col, light_col, dark_col = st.columns([6.2, 1.15, 1.15], vertical_alignment="center")
 with brand_col:
     st.markdown(
         """
         <div class="pv-brand">
           <div class="pv-logo">🛶</div>
-          <div>
+          <div class="pv-brand-copy">
             <div class="pv-brand-name">PerahuVision</div>
-            <div class="pv-brand-caption">SULAWESI TENGGARA · COMPUTER VISION</div>
+            <div class="pv-brand-caption">SULAWESI TENGGARA <span>·</span> COMPUTER VISION</div>
           </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-with theme_col:
-    dark_mode = st.toggle("🌙 Mode gelap", key="pv_dark_mode", help="Aktifkan atau nonaktifkan tema gelap.")
+with light_col:
+    st.button(
+        "☀️ Terang",
+        key="pv_theme_light_button",
+        type="primary" if theme == "light" else "secondary",
+        use_container_width=True,
+        on_click=set_theme,
+        args=("light",),
+    )
+with dark_col:
+    st.button(
+        "🌙 Gelap",
+        key="pv_theme_dark_button",
+        type="primary" if theme == "dark" else "secondary",
+        use_container_width=True,
+        on_click=set_theme,
+        args=("dark",),
+    )
 
-# Warna dibuat menggunakan CSS variables agar satu desain mendukung dua tema.
-if dark_mode:
+if theme == "dark":
     palette = {
-        "bg": "#0c1b24",
+        "bg": "#091820",
         "bg2": "#102630",
-        "card": "#142b35",
-        "card2": "#193541",
-        "ink": "#e9f3f4",
-        "muted": "#a9bdc4",
-        "line": "#2b4651",
-        "accent": "#31c3a2",
-        "accent_dark": "#168e78",
-        "hero1": "#173f43",
-        "hero2": "#183a50",
-        "success_bg": "#123a32",
-        "warning_bg": "#473a20",
-        "danger_bg": "#48262e",
+        "surface": "#142d38",
+        "surface2": "#193743",
+        "ink": "#edf6f7",
+        "muted": "#a9bec5",
+        "line": "#2c4a55",
+        "accent": "#35c6a6",
+        "accent_hover": "#24a98d",
+        "accent_ink": "#06241f",
+        "hero1": "#123c40",
+        "hero2": "#17384f",
+        "success": "#153e35",
+        "warning": "#493b24",
+        "danger": "#492832",
+        "shadow": "rgba(0,0,0,.22)",
+        "scheme": "dark",
     }
 else:
     palette = {
-        "bg": "#f1f8f8",
-        "bg2": "#eaf4f4",
-        "card": "#ffffff",
-        "card2": "#f8fcfc",
-        "ink": "#173342",
-        "muted": "#718590",
+        "bg": "#f2f8f8",
+        "bg2": "#eaf3f4",
+        "surface": "#ffffff",
+        "surface2": "#f8fcfc",
+        "ink": "#163442",
+        "muted": "#71858e",
         "line": "#dce8e9",
         "accent": "#119b80",
-        "accent_dark": "#087e6b",
-        "hero1": "#e0f4ef",
-        "hero2": "#e4eff8",
-        "success_bg": "#e7f6f0",
-        "warning_bg": "#fff5e3",
-        "danger_bg": "#fff0f1",
+        "accent_hover": "#087f6b",
+        "accent_ink": "#ffffff",
+        "hero1": "#e0f4ee",
+        "hero2": "#e2eef7",
+        "success": "#e7f6f0",
+        "warning": "#fff5e4",
+        "danger": "#fff0f1",
+        "shadow": "rgba(20,65,78,.07)",
+        "scheme": "light",
     }
 
-st.markdown(
-    f"""
-    <style>
-      :root {{
-        --pv-bg: {palette['bg']};
-        --pv-bg2: {palette['bg2']};
-        --pv-card: {palette['card']};
-        --pv-card2: {palette['card2']};
-        --pv-ink: {palette['ink']};
-        --pv-muted: {palette['muted']};
-        --pv-line: {palette['line']};
-        --pv-accent: {palette['accent']};
-        --pv-accent-dark: {palette['accent_dark']};
-        --pv-hero1: {palette['hero1']};
-        --pv-hero2: {palette['hero2']};
-        --pv-success-bg: {palette['success_bg']};
-        --pv-warning-bg: {palette['warning_bg']};
-        --pv-danger-bg: {palette['danger_bg']};
-      }}
-      html, body, [data-testid="stAppViewContainer"] {{
-        background: var(--pv-bg) !important;
-        color: var(--pv-ink) !important;
-      }}
-      [data-testid="stAppViewContainer"] > .main {{
-        background:
-          radial-gradient(circle at 92% 7%, rgba(37, 164, 160, .09), transparent 26rem),
-          linear-gradient(145deg, var(--pv-bg), var(--pv-bg2));
-      }}
-      [data-testid="stHeader"] {{ background: transparent !important; }}
-      .block-container {{
-        max-width: 1180px !important;
-        padding: 1.4rem 2rem 3rem !important;
-      }}
-      h1, h2, h3, h4, p, li, label {{ color: var(--pv-ink); }}
-      [data-testid="stMarkdownContainer"] p {{ color: var(--pv-muted); }}
-      .pv-brand {{ display:flex; align-items:center; gap:13px; min-height:58px; }}
-      .pv-logo {{
-        width:48px; height:48px; border-radius:15px; display:flex; align-items:center;
-        justify-content:center; font-size:25px; background:linear-gradient(145deg,#20b79c,#54a9bd);
-        box-shadow:0 7px 18px rgba(17,155,128,.18);
-      }}
-      .pv-brand-name {{ color:var(--pv-ink); font-size:1.18rem; font-weight:850; line-height:1.2; }}
-      .pv-brand-caption {{ color:var(--pv-muted); font-size:.64rem; letter-spacing:.16em; margin-top:4px; font-weight:700; }}
-      .pv-nav-caption {{ color:var(--pv-muted); font-size:.68rem; font-weight:800; letter-spacing:.14em; margin:1.1rem 0 .35rem; }}
-      div[data-testid="stRadio"] > label {{ display:none; }}
-      div[data-testid="stRadio"] div[role="radiogroup"] {{
-        display:flex; flex-wrap:wrap; gap:5px; width:100%;
-        background:var(--pv-card); border:1px solid var(--pv-line); border-radius:17px;
-        padding:6px; box-shadow:0 5px 18px rgba(17,55,65,.045);
-      }}
-      div[data-testid="stRadio"] div[role="radiogroup"] label {{
-        border-radius:12px; padding:9px 15px; margin:0; border:1px solid transparent;
-        color:var(--pv-muted); font-weight:750; transition:all .15s ease;
-      }}
-      div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {{
-        background:var(--pv-accent); color:#fff; border-color:var(--pv-accent);
-      }}
-      div[data-testid="stRadio"] div[role="radiogroup"] label p {{ color:inherit !important; font-size:.87rem; }}
-      .pv-hero {{
-        border:1px solid var(--pv-line); border-radius:27px; padding:42px 46px;
-        background:linear-gradient(118deg,var(--pv-hero1),var(--pv-hero2));
-        position:relative; overflow:hidden; margin:1.15rem 0 1.25rem;
-      }}
-      .pv-hero:after {{
-        content:""; position:absolute; width:330px; height:330px; right:-100px; bottom:-210px;
-        border:1px solid rgba(26,154,139,.2); border-radius:50%;
-        box-shadow:0 0 0 28px rgba(26,154,139,.035),0 0 0 58px rgba(26,154,139,.025);
-      }}
-      .pv-kicker {{ color:var(--pv-accent-dark); font-size:.72rem; font-weight:900; letter-spacing:.17em; text-transform:uppercase; margin-bottom:13px; }}
-      .pv-hero h1 {{ color:var(--pv-ink); font-size:clamp(2rem,4vw,3.25rem); line-height:1.09; letter-spacing:-.045em; margin:0 0 16px; font-weight:900; }}
-      .pv-hero p {{ color:var(--pv-muted); font-size:1.03rem; line-height:1.75; max-width:850px; margin:0; }}
-      .pv-section-title {{ color:var(--pv-ink); font-size:1.35rem; font-weight:850; letter-spacing:-.025em; margin:1.35rem 0 .2rem; }}
-      .pv-section-subtitle {{ color:var(--pv-muted); font-size:.93rem; line-height:1.65; margin:0 0 1rem; }}
-      .pv-card {{
-        background:var(--pv-card); border:1px solid var(--pv-line); border-radius:20px;
-        padding:21px 23px; height:100%; box-shadow:0 7px 22px rgba(25,63,75,.045);
-      }}
-      .pv-card + .pv-card {{ margin-top:12px; }}
-      .pv-eyebrow {{ color:var(--pv-muted); font-size:.66rem; font-weight:900; letter-spacing:.16em; text-transform:uppercase; margin-bottom:8px; }}
-      .pv-card-title {{ color:var(--pv-ink); font-size:1.2rem; font-weight:850; margin-bottom:6px; line-height:1.35; }}
-      .pv-card-copy {{ color:var(--pv-muted); font-size:.88rem; line-height:1.7; }}
-      .pv-stat {{ min-height:112px; }}
-      .pv-stat .pv-card-title {{ font-size:1.38rem; }}
-      .pv-feature {{ min-height:178px; }}
-      .pv-feature-icon {{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:14px; background:var(--pv-bg2); font-size:1.25rem; margin-bottom:13px; }}
-      .pv-cta {{ background:var(--pv-card2); border:1px solid var(--pv-line); border-radius:19px; padding:20px 24px; margin-top:18px; }}
-      .pv-note {{ background:var(--pv-bg2); border-left:4px solid var(--pv-accent); color:var(--pv-muted); border-radius:0 12px 12px 0; padding:14px 17px; font-size:.82rem; line-height:1.65; margin-top:15px; }}
-      .pv-status {{ border-radius:16px; padding:16px 19px; border:1px solid var(--pv-line); margin:15px 0; }}
-      .pv-status-title {{ color:var(--pv-ink); font-weight:850; font-size:.98rem; margin-bottom:4px; }}
-      .pv-status-copy {{ color:var(--pv-muted); font-size:.85rem; line-height:1.65; }}
-      .pv-status-danger {{ background:var(--pv-danger-bg); border-color:#e9aeb5; }}
-      .pv-status-warning {{ background:var(--pv-warning-bg); border-color:#e7cc8e; }}
-      .pv-status-success {{ background:var(--pv-success-bg); border-color:#a6dacb; }}
-      .pv-result {{ min-height:225px; background:var(--pv-bg2); border:1px solid var(--pv-line); border-radius:19px; padding:22px; }}
-      .pv-result-label {{ color:var(--pv-muted); font-size:.66rem; letter-spacing:.15em; font-weight:900; text-transform:uppercase; margin-bottom:10px; }}
-      .pv-result-value {{ font-size:1.85rem; line-height:1.2; font-weight:950; margin-bottom:10px; letter-spacing:-.035em; }}
-      .pv-result-value.good {{ color:var(--pv-accent-dark); }}
-      .pv-result-value.warn {{ color:#bd8527; }}
-      .pv-result-value.bad {{ color:#b63e4a; }}
-      .pv-score-row {{ margin:15px 0 17px; }}
-      .pv-score-head {{ display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--pv-ink); font-weight:750; font-size:.86rem; margin-bottom:7px; }}
-      .pv-score-number {{ color:var(--pv-muted); font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }}
-      .pv-track {{ height:9px; background:var(--pv-line); border-radius:99px; overflow:hidden; }}
-      .pv-fill {{ height:100%; background:linear-gradient(90deg,#139a80,#2d91aa); border-radius:99px; }}
-      .pv-footer {{ text-align:center; color:var(--pv-muted); font-size:.68rem; letter-spacing:.12em; line-height:1.9; padding-top:26px; }}
-      [data-testid="stFileUploader"] {{ background:var(--pv-card2); border:1px dashed var(--pv-line); border-radius:15px; padding:10px; }}
-      [data-testid="stFileUploaderDropzone"] {{ background:var(--pv-card2) !important; border:0 !important; }}
-      [data-testid="stFileUploader"] section {{ background:transparent; }}
-      [data-testid="stImage"] img {{ border-radius:14px; }}
-      .stButton > button {{ border-radius:13px; border:1px solid var(--pv-line); font-weight:800; min-height:44px; }}
-      .stButton > button[kind="primary"] {{ background:var(--pv-accent); color:#fff; border-color:var(--pv-accent); }}
-      .stButton > button[kind="primary"] p {{ color:#fff !important; }}
-      [data-testid="stToggle"] label p {{ color:var(--pv-muted) !important; font-weight:700; font-size:.8rem; }}
-      [data-testid="stAlert"] {{ border-radius:14px; }}
-      @media (max-width: 760px) {{
-        .block-container {{ padding:1rem 1rem 2rem !important; }}
-        .pv-hero {{ padding:28px 24px; }}
-        .pv-card {{ padding:18px; }}
-        .pv-brand-caption {{ letter-spacing:.1em; }}
-      }}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+css = r"""
+<style>
+:root {
+  --pv-bg: @BG@;
+  --pv-bg2: @BG2@;
+  --pv-surface: @SURFACE@;
+  --pv-surface2: @SURFACE2@;
+  --pv-ink: @INK@;
+  --pv-muted: @MUTED@;
+  --pv-line: @LINE@;
+  --pv-accent: @ACCENT@;
+  --pv-accent-hover: @ACCENT_HOVER@;
+  --pv-accent-ink: @ACCENT_INK@;
+  --pv-hero1: @HERO1@;
+  --pv-hero2: @HERO2@;
+  --pv-success: @SUCCESS@;
+  --pv-warning: @WARNING@;
+  --pv-danger: @DANGER@;
+  --pv-shadow: @SHADOW@;
+  --background-color: @BG@;
+  --secondary-background-color: @SURFACE@;
+  --text-color: @INK@;
+  --primary-color: @ACCENT@;
+  color-scheme: @SCHEME@;
+}
+html, body, .stApp, [data-testid="stApp"],
+[data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+  --background-color: @BG@;
+  --secondary-background-color: @SURFACE@;
+  --text-color: @INK@;
+  --primary-color: @ACCENT@;
+  --border-color: @LINE@;
+}
+html, body, .stApp,
+[data-testid="stApp"],
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+  background-color: var(--pv-bg) !important;
+  color: var(--pv-ink) !important;
+  color-scheme: @SCHEME@ !important;
+}
+[data-testid="stAppViewContainer"] > .main,
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+  background: radial-gradient(circle at 90% 2%, rgba(40,165,160,.10), transparent 28rem),
+              linear-gradient(145deg, var(--pv-bg), var(--pv-bg2)) !important;
+}
+[data-testid="stHeader"], [data-testid="stToolbar"] { background: transparent !important; }
+[data-testid="stDecoration"] { display: none !important; }
+.block-container {
+  max-width: 1240px !important;
+  padding: 1.3rem 2.1rem 3.2rem !important;
+}
+
+/* Tipografi bawaan Streamlit */
+.stMarkdown, [data-testid="stMarkdownContainer"],
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stCaptionContainer"],
+[data-testid="stText"], label,
+[data-testid="stWidgetLabel"] p {
+  color: var(--pv-ink) !important;
+}
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stCaptionContainer"] p { color: var(--pv-muted) !important; }
+[data-testid="stCaptionContainer"] { color: var(--pv-muted) !important; }
+
+/* Header brand */
+.pv-brand { display:flex; align-items:center; gap:14px; min-height:58px; }
+.pv-logo {
+  width:54px; height:54px; flex:0 0 54px; border-radius:18px;
+  display:flex; align-items:center; justify-content:center; font-size:27px;
+  background:linear-gradient(145deg,#20b79c,#55a9bf);
+  box-shadow:0 9px 24px rgba(17,155,128,.20);
+}
+.pv-brand-name { color:var(--pv-ink); font-size:1.28rem; font-weight:900; line-height:1.15; letter-spacing:-.035em; }
+.pv-brand-caption { color:var(--pv-muted); font-size:.62rem; letter-spacing:.17em; margin-top:6px; font-weight:850; }
+.pv-brand-caption span { color:var(--pv-accent); padding:0 3px; }
+
+/* Tombol tema */
+.stButton > button {
+  min-height:42px; border-radius:13px !important;
+  border:1px solid var(--pv-line) !important;
+  background:var(--pv-surface) !important;
+  color:var(--pv-ink) !important;
+  font-weight:800 !important;
+  transition:transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.stButton > button:hover { border-color:var(--pv-accent) !important; transform:translateY(-1px); }
+.stButton > button[kind="primary"] {
+  background:var(--pv-accent) !important;
+  border-color:var(--pv-accent) !important;
+  color:var(--pv-accent-ink) !important;
+}
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span { color:var(--pv-accent-ink) !important; }
+
+/* Navigasi */
+div[data-testid="stRadio"] > label { display:none !important; }
+div[data-testid="stRadio"] div[role="radiogroup"] {
+  display:flex; flex-wrap:wrap; gap:6px; width:100%;
+  background:var(--pv-surface); border:1px solid var(--pv-line);
+  border-radius:18px; padding:7px; margin:1.15rem 0 1.45rem;
+  box-shadow:0 8px 24px var(--pv-shadow);
+}
+div[data-testid="stRadio"] div[role="radiogroup"] label {
+  border-radius:12px; padding:9px 16px; margin:0;
+  border:1px solid transparent; color:var(--pv-muted) !important;
+  font-weight:800; transition:all .16s ease;
+}
+div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+  background:var(--pv-accent) !important; color:var(--pv-accent-ink) !important;
+  border-color:var(--pv-accent) !important;
+}
+div[data-testid="stRadio"] div[role="radiogroup"] label p,
+div[data-testid="stRadio"] div[role="radiogroup"] label span { color:inherit !important; font-size:.87rem; }
+
+/* Hero */
+.pv-hero {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1.65fr) minmax(210px,.75fr);
+  gap:24px; align-items:center;
+  border:1px solid var(--pv-line); border-radius:28px;
+  padding:40px 42px; margin:.65rem 0 1.3rem;
+  background:linear-gradient(118deg,var(--pv-hero1),var(--pv-hero2));
+  box-shadow:0 16px 38px var(--pv-shadow);
+}
+.pv-hero:before {
+  content:""; position:absolute; width:380px; height:380px; right:-110px; top:-210px;
+  border:1px solid rgba(35,167,153,.22); border-radius:50%;
+  box-shadow:0 0 0 32px rgba(35,167,153,.045),0 0 0 66px rgba(35,167,153,.03);
+  z-index:-1;
+}
+.pv-kicker { color:var(--pv-accent); font-size:.69rem; font-weight:950; letter-spacing:.19em; text-transform:uppercase; margin-bottom:13px; }
+.pv-hero h1 { color:var(--pv-ink); font-size:clamp(2.05rem,4vw,3.35rem); line-height:1.06; letter-spacing:-.055em; margin:0 0 17px; font-weight:950; }
+.pv-hero p { color:var(--pv-muted); font-size:1rem; line-height:1.8; max-width:760px; margin:0; }
+.pv-chip-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+.pv-chip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--pv-line); background:rgba(255,255,255,.14); color:var(--pv-ink); padding:7px 11px; border-radius:99px; font-size:.72rem; font-weight:850; }
+.pv-hero-art { min-height:180px; display:flex; align-items:center; justify-content:center; position:relative; }
+.pv-orbit { width:190px; height:190px; border:1px solid rgba(40,160,153,.30); border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 0 0 18px rgba(40,160,153,.045),0 0 0 42px rgba(40,160,153,.025); }
+.pv-orbit:before,.pv-orbit:after { content:""; position:absolute; border:1px dashed rgba(40,160,153,.35); border-radius:50%; inset:17px; }
+.pv-orbit:after { inset:42px; border-style:solid; opacity:.6; }
+.pv-boat-mark { z-index:1; font-size:4.4rem; filter:drop-shadow(0 9px 12px rgba(0,0,0,.16)); }
+.pv-orbit-label { position:absolute; bottom:-8px; background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:99px; padding:7px 12px; color:var(--pv-muted); font-size:.65rem; font-weight:900; letter-spacing:.13em; white-space:nowrap; }
+
+/* Cards and sections */
+.pv-section-title { color:var(--pv-ink); font-size:1.42rem; font-weight:950; letter-spacing:-.035em; margin:1.35rem 0 .25rem; }
+.pv-section-subtitle { color:var(--pv-muted); font-size:.91rem; line-height:1.7; margin:0 0 1rem; }
+.pv-card {
+  background:var(--pv-surface); border:1px solid var(--pv-line);
+  border-radius:21px; padding:22px 23px; height:100%;
+  box-shadow:0 8px 24px var(--pv-shadow);
+}
+.pv-eyebrow { color:var(--pv-muted); font-size:.65rem; font-weight:950; letter-spacing:.17em; text-transform:uppercase; margin-bottom:9px; }
+.pv-card-title { color:var(--pv-ink); font-size:1.17rem; font-weight:900; margin-bottom:7px; line-height:1.35; }
+.pv-card-copy { color:var(--pv-muted); font-size:.88rem; line-height:1.72; }
+.pv-stat { min-height:126px; position:relative; overflow:hidden; }
+.pv-stat:after { content:""; position:absolute; width:92px; height:92px; border:1px solid var(--pv-line); border-radius:50%; right:-35px; bottom:-48px; box-shadow:0 0 0 13px var(--pv-bg2); opacity:.65; }
+.pv-stat .pv-card-title { font-size:1.42rem; letter-spacing:-.03em; }
+.pv-feature { min-height:190px; }
+.pv-feature-icon { width:45px; height:45px; display:flex; align-items:center; justify-content:center; border-radius:15px; background:var(--pv-bg2); color:var(--pv-accent); font-size:1.25rem; margin-bottom:14px; }
+.pv-cta { background:linear-gradient(110deg,var(--pv-surface),var(--pv-bg2)); border:1px solid var(--pv-line); border-radius:20px; padding:21px 24px; margin-top:20px; }
+.pv-note { background:var(--pv-bg2); border:1px solid var(--pv-line); border-left:4px solid var(--pv-accent); color:var(--pv-muted); border-radius:0 13px 13px 0; padding:15px 18px; font-size:.82rem; line-height:1.7; margin-top:16px; }
+.pv-note b { color:var(--pv-ink); }
+
+/* Status dan hasil */
+.pv-status { border-radius:16px; padding:16px 19px; border:1px solid var(--pv-line); margin:15px 0; }
+.pv-status-title { color:var(--pv-ink); font-weight:900; font-size:.98rem; margin-bottom:5px; }
+.pv-status-copy { color:var(--pv-muted); font-size:.85rem; line-height:1.65; }
+.pv-status-danger { background:var(--pv-danger); border-color:#c97983; }
+.pv-status-warning { background:var(--pv-warning); border-color:#c79b4b; }
+.pv-status-success { background:var(--pv-success); border-color:#55ad91; }
+.pv-result { min-height:230px; background:var(--pv-bg2); border:1px solid var(--pv-line); border-radius:20px; padding:23px; }
+.pv-result-label { color:var(--pv-muted); font-size:.65rem; letter-spacing:.16em; font-weight:950; text-transform:uppercase; margin-bottom:11px; }
+.pv-result-value { font-size:1.95rem; line-height:1.2; font-weight:950; margin-bottom:11px; letter-spacing:-.04em; }
+.pv-result-value.good { color:var(--pv-accent); }
+.pv-result-value.warn { color:#d59d3e; }
+.pv-result-value.bad { color:#dc6876; }
+.pv-score-row { margin:15px 0 17px; }
+.pv-score-head { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--pv-ink); font-weight:800; font-size:.86rem; margin-bottom:7px; }
+.pv-score-number { color:var(--pv-muted); font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+.pv-track { height:9px; background:var(--pv-line); border-radius:99px; overflow:hidden; }
+.pv-fill { height:100%; background:linear-gradient(90deg,#139a80,#36a5bd); border-radius:99px; }
+.pv-footer { text-align:center; color:var(--pv-muted); font-size:.67rem; letter-spacing:.12em; line-height:1.9; padding-top:30px; }
+
+/* Widget Streamlit: uploader, progress, captions, form controls */
+[data-testid="stFileUploader"] { background:var(--pv-surface2) !important; border:1px dashed var(--pv-line) !important; border-radius:17px !important; padding:11px !important; }
+[data-testid="stFileUploaderDropzone"], [data-testid="stFileUploaderDropzone"] > div { background:var(--pv-surface2) !important; color:var(--pv-ink) !important; border:0 !important; }
+[data-testid="stFileUploader"] section, [data-testid="stFileUploader"] small { color:var(--pv-muted) !important; }
+[data-testid="stFileUploader"] button { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border:1px solid var(--pv-line) !important; }
+[data-testid="stImage"] img { border-radius:16px; border:1px solid var(--pv-line); }
+[data-testid="stProgress"] > div { background:var(--pv-line) !important; }
+[data-testid="stProgress"] [role="progressbar"] > div { background:linear-gradient(90deg,#139a80,#36a5bd) !important; }
+[data-testid="stAlert"] { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border-radius:15px !important; }
+input, textarea, select, [data-baseweb="select"] > div {
+  background-color:var(--pv-surface) !important; color:var(--pv-ink) !important;
+  border-color:var(--pv-line) !important;
+}
+
+@media (max-width: 850px) {
+  .block-container { padding:1rem 1rem 2.2rem !important; }
+  .pv-hero { grid-template-columns:1fr; padding:29px 25px; }
+  .pv-hero-art { display:none; }
+  .pv-brand-caption { letter-spacing:.1em; }
+  .pv-card { padding:19px; }
+}
+@media (max-width: 560px) {
+  .pv-brand-name { font-size:1.05rem; }
+  .pv-logo { width:44px; height:44px; flex-basis:44px; }
+  .pv-brand-caption { font-size:.52rem; }
+  div[data-testid="stRadio"] div[role="radiogroup"] label { padding:8px 10px; }
+}
+</style>
+"""
+
+replacements = {
+    "@BG@": palette["bg"], "@BG2@": palette["bg2"],
+    "@SURFACE@": palette["surface"], "@SURFACE2@": palette["surface2"],
+    "@INK@": palette["ink"], "@MUTED@": palette["muted"],
+    "@LINE@": palette["line"], "@ACCENT@": palette["accent"],
+    "@ACCENT_HOVER@": palette["accent_hover"], "@ACCENT_INK@": palette["accent_ink"],
+    "@HERO1@": palette["hero1"], "@HERO2@": palette["hero2"],
+    "@SUCCESS@": palette["success"], "@WARNING@": palette["warning"],
+    "@DANGER@": palette["danger"], "@SHADOW@": palette["shadow"],
+    "@SCHEME@": palette["scheme"],
+}
+for old, new in replacements.items():
+    css = css.replace(old, new)
+st.markdown(css, unsafe_allow_html=True)
 
 # Navigasi antarhalaman
 if "pv_navigation" not in st.session_state:
@@ -378,41 +513,64 @@ if page == "Beranda":
     st.markdown(
         """
         <div class="pv-hero">
-          <div class="pv-kicker">Vision-language · Zero-shot image classification</div>
-          <h1>Mengenali perahu.<br>Memahami karakter visualnya.</h1>
-          <p>PerahuVision membantu mengenali tiga jenis perahu tradisional Sulawesi Tenggara melalui citra.
-          Sistem menggunakan OpenAI CLIP ViT-L/14 dengan strategi prompt E7, tanpa pelatihan ulang pada dataset aplikasi.</p>
+          <div class="pv-hero-copy">
+            <div class="pv-kicker">Vision-language · Zero-shot image classification</div>
+            <h1>Mengenali perahu.<br>Memahami karakter visualnya.</h1>
+            <p>PerahuVision membantu mengenali tiga jenis perahu tradisional Sulawesi Tenggara melalui citra. Sistem menggunakan OpenAI CLIP ViT-L/14 dengan strategi prompt E7, tanpa pelatihan ulang pada dataset aplikasi.</p>
+            <div class="pv-chip-row">
+              <span class="pv-chip">◈ CLIP ViT-L/14</span>
+              <span class="pv-chip">✳ Prompt E7</span>
+              <span class="pv-chip">⌁ 3 kategori perahu</span>
+            </div>
+          </div>
+          <div class="pv-hero-art" aria-hidden="true">
+            <div class="pv-orbit">
+              <div class="pv-boat-mark">🛶</div>
+              <div class="pv-orbit-label">MARITIME AI</div>
+            </div>
+          </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    a, b = st.columns(2)
-    with a:
-        render_card("Model", "ViT-L/14", "OpenAI CLIP", "pv-stat")
-    with b:
-        render_card("Prompt", "E7", "Dua deskripsi teks untuk setiap kelas", "pv-stat")
-    c, d = st.columns(2)
-    with c:
-        render_card("Kelas", "3 kategori", "Katinting · Bagan Perahu · Koli-koli", "pv-stat")
-    with d:
-        render_card("Perangkat inferensi", "CPU · ONNX Runtime", "Model visual dijalankan pada server aplikasi", "pv-stat")
+    stat_cols = st.columns(4)
+    stats = [
+        ("Model visual", "ViT-L/14", "OpenAI CLIP"),
+        ("Strategi prompt", "E7", "Dua deskripsi per kelas"),
+        ("Kategori", "03 kelas", "Katinting · Bagan · Koli-koli"),
+        ("Inferensi", "ONNX Runtime", "Eksekusi model di server"),
+    ]
+    for col, stat in zip(stat_cols, stats):
+        with col:
+            render_card(stat[0], stat[1], stat[2], "pv-stat")
 
     st.markdown('<div class="pv-section-title">Yang dapat dilakukan</div>', unsafe_allow_html=True)
     st.markdown('<div class="pv-section-subtitle">Kenali fitur utama PerahuVision</div>', unsafe_allow_html=True)
     f1, f2, f3 = st.columns(3)
-    with f1:
-        render_card("📷", "Klasifikasi foto", "Unggah citra perahu dan dapatkan kandidat kelas berdasarkan skor cosine similarity tertinggi.", "pv-feature")
-    with f2:
-        render_card("🧭", "Mengenal tiga kelas", "Pelajari karakter visual Katinting, Bagan Perahu, dan Koli-koli sebagai acuan.", "pv-feature")
-    with f3:
-        render_card("🔬", "Metode transparan", "Lihat ringkasan model, prompt E7, preprocessing, dan mekanisme pengambilan keputusan.", "pv-feature")
+    feature_items = [
+        ("📷", "Klasifikasi foto", "Unggah citra perahu dan dapatkan kandidat kelas berdasarkan skor cosine similarity tertinggi."),
+        ("🧭", "Mengenal tiga kelas", "Pelajari karakter visual Katinting, Bagan Perahu, dan Koli-koli sebagai acuan."),
+        ("🔬", "Metode transparan", "Lihat ringkasan model, prompt E7, preprocessing, dan mekanisme pengambilan keputusan."),
+    ]
+    for col, (icon, title, copy) in zip((f1, f2, f3), feature_items):
+        with col:
+            st.markdown(
+                f"""
+                <div class="pv-card pv-feature">
+                  <div class="pv-feature-icon">{icon}</div>
+                  <div class="pv-card-title">{title}</div>
+                  <div class="pv-card-copy">{copy}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
     st.markdown(
         """
         <div class="pv-cta">
-          <div class="pv-card-title">Siap mencoba?</div>
-          <div class="pv-card-copy">Gunakan foto yang menampilkan bentuk perahu dengan cukup jelas.</div>
+          <div class="pv-card-title">Mulai eksplorasi visual perahu</div>
+          <div class="pv-card-copy">Gunakan foto yang menampilkan bentuk perahu dengan jelas, tidak terlalu jauh, dan tidak tertutup objek lain.</div>
         </div>
         """,
         unsafe_allow_html=True,
