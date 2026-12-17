@@ -16,7 +16,7 @@ from PIL import Image
 from preprocess import preprocess
 
 # -----------------------------------------------------------------------------
-# Konfigurasi aplikasi — PerahuVision UI v5 (field photography and minimal navigation)
+# Konfigurasi aplikasi — PerahuVision UI v3 (wide layout + reliable theme selector)
 # -----------------------------------------------------------------------------
 st.set_page_config(
     page_title="PerahuVision | Klasifikasi Perahu Tradisional",
@@ -33,30 +33,6 @@ CLASSES = ["Katinting", "Bagan Perahu", "Koli-koli"]
 # Nilai ini tetap perlu divalidasi dengan kumpulan foto kelas dan non-kelas yang terpisah.
 MIN_SCORE = 0.20
 MIN_MARGIN = 0.01
-
-BOAT_PHOTOS = {
-    "Katinting": {
-        "image": "https://muslimahwahdah.or.id/storage/1012/653e58ebd32e2_WhatsApp-Image-2023-10-29-at-19.50.01.jpeg",
-        "source": "https://muslimahwahdah.or.id/sebrangi-lautan-dengan-katinting-ibu-ibu-majelis-taklim-desa-khogholifano-antusias-hadiri-gema-majelis-taklim-di-raha",
-        "credit": "Muslimah Wahdah · dokumentasi kegiatan di Raha",
-        "alt": "Perahu katinting bermotor di perairan Raha, Sulawesi Tenggara",
-        "tag": "PERAHU BERMOTOR",
-    },
-    "Bagan Perahu": {
-        "image": "https://assets-a1.kompasiana.com/items/album/2023/06/27/whatsapp-image-2023-06-25-at-14-58-32-6499cedfe1a1673787431142.jpg?t=o&v=1200",
-        "source": "https://www.kompasiana.com/etika18528/6499da314addee4efe70da22/teknologi-penangkapan-bagan-perahu-untuk-desa-tonyaman-sulawesi-barat",
-        "credit": "Kompasiana · dokumentasi bagan perahu di Desa Tonyaman, Sulawesi Barat",
-        "alt": "Bagan perahu dengan rangka jaring angkat dan lampu penangkapan ikan",
-        "tag": "BAGAN APUNG",
-    },
-    "Koli-koli": {
-        "image": "https://sultrakini.com/2018/08/IMG20180824093822.jpg",
-        "source": "https://sultrakini.com/warga-pasarwajo-meriahkan-lomba-pesona-koli-koli-tradisional/",
-        "credit": "SultraKini · lomba koli-koli tradisional di Pasarwajo, Buton",
-        "alt": "Perahu koli-koli tradisional dalam kegiatan lomba di perairan Buton",
-        "tag": "KANO TRADISIONAL",
-    },
-}
 
 INFO = {
     "Katinting": "Perahu kayu panjang bermotor, biasanya menggunakan mesin tempel atau poros baling-baling di bagian belakang.",
@@ -150,30 +126,345 @@ def get_prediction_state(scores: np.ndarray) -> dict:
 
 
 # -----------------------------------------------------------------------------
-# Visual system — PerahuVision / Maritime Computer Vision Research Interface
+# Tampilan dan tema
 # -----------------------------------------------------------------------------
+# Pilihan tema disimpan sebagai state aplikasi dan diubah melalui callback tombol.
+# Menggunakan st.button + callback menghindari perilaku radio yang sebelumnya
+# membuat pilihan terlihat berubah tetapi palet CSS tidak selalu ter-render ulang.
 if "pv_theme" not in st.session_state:
     st.session_state["pv_theme"] = "light"
-if "pv_navigation" not in st.session_state:
-    st.session_state["pv_navigation"] = "Beranda"
 
 
 def set_theme(value: str) -> None:
+    """Simpan tema sebelum Streamlit menjalankan ulang aplikasi."""
     if value in {"light", "dark"}:
         st.session_state["pv_theme"] = value
 
 
-def set_page(value: str) -> None:
-    if value in {"Beranda", "Klasifikasi", "Jenis perahu", "Metodologi", "Tentang"}:
-        st.session_state["pv_navigation"] = value
+theme = st.session_state.get("pv_theme", "light")
 
+if theme == "dark":
+    palette = {
+        "bg": "#081720",
+        "bg2": "#102630",
+        "surface": "#142d38",
+        "surface2": "#193743",
+        "ink": "#edf6f7",
+        "muted": "#adc1c8",
+        "line": "#31505b",
+        "accent": "#38c8a8",
+        "accent_hover": "#25aa8e",
+        "accent_ink": "#06241f",
+        "hero1": "#123c40",
+        "hero2": "#17384f",
+        "success": "#153e35",
+        "warning": "#493b24",
+        "danger": "#492832",
+        "shadow": "rgba(0,0,0,.28)",
+        "scheme": "dark",
+    }
+else:
+    palette = {
+        "bg": "#f2f8f8",
+        "bg2": "#eaf3f4",
+        "surface": "#ffffff",
+        "surface2": "#f8fcfc",
+        "ink": "#163442",
+        "muted": "#71858e",
+        "line": "#dce8e9",
+        "accent": "#119b80",
+        "accent_hover": "#087f6b",
+        "accent_ink": "#ffffff",
+        "hero1": "#e0f4ee",
+        "hero2": "#e2eef7",
+        "success": "#e7f6f0",
+        "warning": "#fff5e4",
+        "danger": "#fff0f1",
+        "shadow": "rgba(20,65,78,.07)",
+        "scheme": "light",
+    }
+
+css = r"""
+<style>
+/* Tema dipasang pada root dokumen dan seluruh kontainer Streamlit. */
+:root, html, body, #root, .stApp,
+[data-testid="stApp"], [data-testid="stAppViewContainer"],
+[data-testid="stMain"], [data-testid="stMainBlockContainer"] {
+  --pv-bg: @BG@;
+  --pv-bg2: @BG2@;
+  --pv-surface: @SURFACE@;
+  --pv-surface2: @SURFACE2@;
+  --pv-ink: @INK@;
+  --pv-muted: @MUTED@;
+  --pv-line: @LINE@;
+  --pv-accent: @ACCENT@;
+  --pv-accent-hover: @ACCENT_HOVER@;
+  --pv-accent-ink: @ACCENT_INK@;
+  --pv-hero1: @HERO1@;
+  --pv-hero2: @HERO2@;
+  --pv-success: @SUCCESS@;
+  --pv-warning: @WARNING@;
+  --pv-danger: @DANGER@;
+  --pv-shadow: @SHADOW@;
+  --background-color: @BG@ !important;
+  --secondary-background-color: @SURFACE@ !important;
+  --text-color: @INK@ !important;
+  --primary-color: @ACCENT@ !important;
+  --border-color: @LINE@ !important;
+  color-scheme: @SCHEME@ !important;
+}
+html, body, #root, .stApp, [data-testid="stApp"],
+[data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+  background: var(--pv-bg) !important;
+  color: var(--pv-ink) !important;
+  color-scheme: @SCHEME@ !important;
+}
+[data-testid="stAppViewContainer"] > .main,
+[data-testid="stMain"], [data-testid="stMainBlockContainer"] {
+  background: radial-gradient(circle at 90% 2%, rgba(40,165,160,.10), transparent 30rem),
+              linear-gradient(145deg, var(--pv-bg), var(--pv-bg2)) !important;
+  color: var(--pv-ink) !important;
+}
+[data-testid="stMainBlockContainer"] { max-width: 100% !important; }
+[data-testid="stHeader"], [data-testid="stToolbar"] { background: transparent !important; }
+[data-testid="stDecoration"] { display: none !important; }
+[data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"] { color: var(--pv-ink) !important; }
+.block-container {
+  width: 100% !important; max-width: 100% !important;
+  margin-left: auto !important; margin-right: auto !important;
+  padding: 1.35rem clamp(1.15rem, 3.2vw, 3.6rem) 3.4rem !important;
+}
+
+/* Teks bawaan, termasuk widget label dan caption. */
+.stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2,
+.stApp h3, .stApp h4, .stApp [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stText"] {
+  color: var(--pv-ink) !important;
+}
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] p { color: var(--pv-muted) !important; }
+
+/* Header brand */
+.pv-brand { display:flex; align-items:center; gap:14px; min-height:58px; }
+.pv-logo {
+  width:54px; height:54px; flex:0 0 54px; border-radius:18px;
+  display:flex; align-items:center; justify-content:center; font-size:27px;
+  background:linear-gradient(145deg,#20b79c,#55a9bf);
+  box-shadow:0 9px 24px rgba(17,155,128,.20);
+}
+.pv-brand-name { color:var(--pv-ink); font-size:1.28rem; font-weight:900; line-height:1.15; letter-spacing:-.035em; }
+.pv-brand-caption { color:var(--pv-muted); font-size:.62rem; letter-spacing:.17em; margin-top:6px; font-weight:850; }
+.pv-brand-caption span { color:var(--pv-accent); padding:0 3px; }
+
+/* Buttons, including the theme selector. */
+.stButton > button {
+  min-height:42px; border-radius:13px !important;
+  border:1px solid var(--pv-line) !important;
+  background:var(--pv-surface) !important;
+  color:var(--pv-ink) !important;
+  font-weight:800 !important;
+  transition:transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.stButton > button:hover { border-color:var(--pv-accent) !important; transform:translateY(-1px); }
+.stButton > button[kind="primary"] {
+  background:var(--pv-accent) !important;
+  border-color:var(--pv-accent) !important;
+  color:var(--pv-accent-ink) !important;
+}
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span { color:var(--pv-accent-ink) !important; }
+
+/* Navigasi halaman menggunakan radio horizontal yang dibuat seperti pill. */
+.st-key-pv_navigation div[data-testid="stRadio"] > label { display:none !important; }
+.st-key-pv_navigation div[role="radiogroup"] {
+  display:flex !important; flex-wrap:wrap; align-items:center; gap:7px;
+  width:100%; background:var(--pv-surface) !important;
+  border:1px solid var(--pv-line) !important; border-radius:18px;
+  padding:7px; margin:1.05rem 0 1.45rem;
+  box-shadow:0 8px 24px var(--pv-shadow);
+}
+.st-key-pv_navigation div[role="radiogroup"] label {
+  display:flex !important; align-items:center; justify-content:center;
+  border-radius:12px; padding:10px 17px !important; margin:0 !important;
+  min-height:40px; border:1px solid transparent !important;
+  background:transparent !important; color:var(--pv-muted) !important;
+  font-weight:800; cursor:pointer; transition:all .16s ease;
+}
+.st-key-pv_navigation div[role="radiogroup"] label:has(input:checked) {
+  background:var(--pv-accent) !important; color:var(--pv-accent-ink) !important;
+  border-color:var(--pv-accent) !important;
+}
+.st-key-pv_navigation div[role="radiogroup"] label p,
+.st-key-pv_navigation div[role="radiogroup"] label span { color:inherit !important; }
+.st-key-pv_navigation [data-baseweb="radio"] { background:transparent !important; }
+
+/* Hero */
+.pv-hero {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1.65fr) minmax(210px,.75fr);
+  gap:24px; align-items:center; border:1px solid var(--pv-line);
+  border-radius:28px; padding:40px 42px; margin:.65rem 0 1.3rem;
+  background:linear-gradient(118deg,var(--pv-hero1),var(--pv-hero2));
+  box-shadow:0 16px 38px var(--pv-shadow);
+}
+.pv-hero:before {
+  content:""; position:absolute; width:380px; height:380px; right:-110px; top:-210px;
+  border:1px solid rgba(35,167,153,.22); border-radius:50%;
+  box-shadow:0 0 0 32px rgba(35,167,153,.045),0 0 0 66px rgba(35,167,153,.03); z-index:-1;
+}
+.pv-kicker { color:var(--pv-accent); font-size:.69rem; font-weight:950; letter-spacing:.19em; text-transform:uppercase; margin-bottom:13px; }
+.pv-hero h1 { color:var(--pv-ink); font-size:clamp(2.05rem,4vw,3.35rem); line-height:1.06; letter-spacing:-.055em; margin:0 0 17px; font-weight:950; }
+.pv-hero p { color:var(--pv-muted); font-size:1rem; line-height:1.8; max-width:760px; margin:0; }
+.pv-chip-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+.pv-chip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--pv-line); background:rgba(255,255,255,.14); color:var(--pv-ink); padding:7px 11px; border-radius:99px; font-size:.72rem; font-weight:850; }
+.pv-hero-art { min-height:180px; display:flex; align-items:center; justify-content:center; position:relative; }
+.pv-orbit { width:190px; height:190px; border:1px solid rgba(40,160,153,.30); border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 0 0 18px rgba(40,160,153,.045),0 0 0 42px rgba(40,160,153,.025); }
+.pv-orbit:before,.pv-orbit:after { content:""; position:absolute; border:1px dashed rgba(40,160,153,.35); border-radius:50%; inset:17px; }
+.pv-orbit:after { inset:42px; border-style:solid; opacity:.6; }
+.pv-boat-mark { z-index:1; font-size:4.4rem; filter:drop-shadow(0 9px 12px rgba(0,0,0,.16)); }
+.pv-orbit-label { position:absolute; bottom:-8px; background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:99px; padding:7px 12px; color:var(--pv-muted); font-size:.65rem; font-weight:900; letter-spacing:.13em; white-space:nowrap; }
+
+/* Cards and sections */
+.pv-section-title { color:var(--pv-ink); font-size:1.42rem; font-weight:950; letter-spacing:-.035em; margin:1.35rem 0 .25rem; }
+.pv-section-subtitle { color:var(--pv-muted); font-size:.91rem; line-height:1.7; margin:0 0 1rem; }
+.pv-card { background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:21px; padding:22px 23px; height:100%; box-shadow:0 8px 24px var(--pv-shadow); }
+.pv-eyebrow { color:var(--pv-muted); font-size:.65rem; font-weight:950; letter-spacing:.17em; text-transform:uppercase; margin-bottom:9px; }
+.pv-card-title { color:var(--pv-ink); font-size:1.17rem; font-weight:900; margin-bottom:7px; line-height:1.35; }
+.pv-card-copy { color:var(--pv-muted); font-size:.88rem; line-height:1.72; }
+.pv-stat { min-height:126px; position:relative; overflow:hidden; }
+.pv-stat:after { content:""; position:absolute; width:92px; height:92px; border:1px solid var(--pv-line); border-radius:50%; right:-35px; bottom:-48px; box-shadow:0 0 0 13px var(--pv-bg2); opacity:.65; }
+.pv-stat .pv-card-title { font-size:1.42rem; letter-spacing:-.03em; }
+.pv-feature { min-height:190px; }
+.pv-feature-icon { width:45px; height:45px; display:flex; align-items:center; justify-content:center; border-radius:15px; background:var(--pv-bg2); color:var(--pv-accent); font-size:1.25rem; margin-bottom:14px; }
+.pv-cta { background:linear-gradient(110deg,var(--pv-surface),var(--pv-bg2)); border:1px solid var(--pv-line); border-radius:20px; padding:21px 24px; margin-top:20px; }
+.pv-note { background:var(--pv-bg2); border:1px solid var(--pv-line); border-left:4px solid var(--pv-accent); color:var(--pv-muted); border-radius:0 13px 13px 0; padding:15px 18px; font-size:.82rem; line-height:1.7; margin-top:16px; }
+.pv-note b { color:var(--pv-ink); }
+
+/* Status and results */
+.pv-status { border-radius:16px; padding:16px 19px; border:1px solid var(--pv-line); margin:15px 0; }
+.pv-status-title { color:var(--pv-ink); font-weight:900; font-size:.98rem; margin-bottom:5px; }
+.pv-status-copy { color:var(--pv-muted); font-size:.85rem; line-height:1.65; }
+.pv-status-danger { background:var(--pv-danger); border-color:#c97983; }
+.pv-status-warning { background:var(--pv-warning); border-color:#c79b4b; }
+.pv-status-success { background:var(--pv-success); border-color:#55ad91; }
+.pv-result { min-height:230px; background:var(--pv-bg2); border:1px solid var(--pv-line); border-radius:20px; padding:23px; }
+.pv-result-label { color:var(--pv-muted); font-size:.65rem; letter-spacing:.16em; font-weight:950; text-transform:uppercase; margin-bottom:11px; }
+.pv-result-value { font-size:1.95rem; line-height:1.2; font-weight:950; margin-bottom:11px; letter-spacing:-.04em; }
+.pv-result-value.good { color:var(--pv-accent); }
+.pv-result-value.warn { color:#d59d3e; }
+.pv-result-value.bad { color:#dc6876; }
+.pv-score-row { margin:15px 0 17px; }
+.pv-score-head { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--pv-ink); font-weight:800; font-size:.86rem; margin-bottom:7px; }
+.pv-score-number { color:var(--pv-muted); font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+.pv-track { height:9px; background:var(--pv-line); border-radius:99px; overflow:hidden; }
+.pv-fill { height:100%; background:linear-gradient(90deg,#139a80,#36a5bd); border-radius:99px; }
+.pv-footer { text-align:center; color:var(--pv-muted); font-size:.67rem; letter-spacing:.12em; line-height:1.9; padding-top:30px; }
+
+/* Streamlit widgets: file uploader, inputs, alerts, progress and tables. */
+[data-testid="stFileUploader"] { background:var(--pv-surface2) !important; border:1px dashed var(--pv-line) !important; border-radius:17px !important; padding:11px !important; }
+[data-testid="stFileUploaderDropzone"], [data-testid="stFileUploaderDropzone"] > div,
+[data-testid="stFileUploader"] section { background:var(--pv-surface2) !important; color:var(--pv-ink) !important; border-color:var(--pv-line) !important; }
+[data-testid="stFileUploader"] button { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border:1px solid var(--pv-line) !important; }
+[data-testid="stFileUploader"] small, [data-testid="stFileUploaderDropzoneInstructions"] { color:var(--pv-muted) !important; }
+[data-testid="stImage"] img { border-radius:16px; border:1px solid var(--pv-line); }
+[data-testid="stProgress"] > div { background:var(--pv-line) !important; }
+[data-testid="stProgress"] [role="progressbar"] > div { background:linear-gradient(90deg,#139a80,#36a5bd) !important; }
+[data-testid="stAlert"], [data-testid="stExpander"], [data-testid="stExpander"] details { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border-color:var(--pv-line) !important; }
+[data-testid="stAlert"] p, [data-testid="stAlert"] span { color:var(--pv-ink) !important; }
+input, textarea, select, [data-baseweb="select"] > div,
+[data-baseweb="input"] > div, [data-baseweb="textarea"] textarea,
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-testid="stDateInput"] input, [data-testid="stTimeInput"] input {
+  background-color:var(--pv-surface) !important; color:var(--pv-ink) !important;
+  border-color:var(--pv-line) !important;
+}
+[data-baseweb="popover"], [data-baseweb="menu"], [role="listbox"] {
+  background:var(--pv-surface) !important; color:var(--pv-ink) !important;
+}
+[data-baseweb="menu"] *, [role="option"] { color:var(--pv-ink) !important; }
+
+@media (min-width: 1500px) {
+  .block-container { padding-left:3.6vw !important; padding-right:3.6vw !important; }
+  .pv-hero { padding:clamp(40px,3.4vw,62px); }
+}
+@media (max-width: 850px) {
+  .block-container { padding:1rem 1rem 2.2rem !important; }
+  .pv-hero { grid-template-columns:1fr; padding:29px 25px; }
+  .pv-hero-art { display:none; }
+  .pv-brand-caption { letter-spacing:.1em; }
+  .pv-card { padding:19px; }
+}
+@media (max-width: 560px) {
+  .block-container { padding:.8rem .75rem 2rem !important; }
+  .pv-brand-name { font-size:1.05rem; }
+  .pv-logo { width:44px; height:44px; flex-basis:44px; }
+  .pv-brand-caption { font-size:.52rem; }
+}
+</style>
+"""
+
+replacements = {
+    "@BG@": palette["bg"], "@BG2@": palette["bg2"],
+    "@SURFACE@": palette["surface"], "@SURFACE2@": palette["surface2"],
+    "@INK@": palette["ink"], "@MUTED@": palette["muted"],
+    "@LINE@": palette["line"], "@ACCENT@": palette["accent"],
+    "@ACCENT_HOVER@": palette["accent_hover"], "@ACCENT_INK@": palette["accent_ink"],
+    "@HERO1@": palette["hero1"], "@HERO2@": palette["hero2"],
+    "@SUCCESS@": palette["success"], "@WARNING@": palette["warning"],
+    "@DANGER@": palette["danger"], "@SHADOW@": palette["shadow"],
+    "@SCHEME@": palette["scheme"],
+}
+for old, new_value in replacements.items():
+    css = css.replace(old, new_value)
+st.markdown(css, unsafe_allow_html=True)
+
+# Header ditampilkan setelah stylesheet, sehingga tombol tema langsung memakai palet aktif.
+brand_col, theme_col = st.columns([7.2, 2.8], vertical_alignment="center")
+with brand_col:
+    st.markdown(
+        """
+        <div class="pv-brand">
+          <div class="pv-logo">🛶</div>
+          <div class="pv-brand-copy">
+            <div class="pv-brand-name">PerahuVision</div>
+            <div class="pv-brand-caption">SULAWESI TENGGARA <span>·</span> COMPUTER VISION</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with theme_col:
+    light_col, dark_col = st.columns(2, gap="small")
+    with light_col:
+        st.button(
+            "☀️ Terang",
+            key="pv_theme_light_button",
+            type="primary" if theme == "light" else "secondary",
+            use_container_width=True,
+            on_click=set_theme,
+            args=("light",),
+        )
+    with dark_col:
+        st.button(
+            "🌙 Gelap",
+            key="pv_theme_dark_button",
+            type="primary" if theme == "dark" else "secondary",
+            use_container_width=True,
+            on_click=set_theme,
+            args=("dark",),
+        )
+
+# Navigasi antarhalaman
+if "pv_navigation" not in st.session_state:
+    st.session_state["pv_navigation"] = "Beranda"
 
 def go_to_classification() -> None:
-    set_page("Klasifikasi")
-
+    """Ubah navigasi melalui callback, sebelum widget radio dirender ulang."""
+    st.session_state["pv_navigation"] = "Klasifikasi"
 
 def save_uploaded_image() -> None:
-    """Simpan unggahan di state aplikasi agar tetap ada saat halaman berganti."""
+    """Salin file dari state widget ke state aplikasi yang tidak dihapus saat pindah halaman."""
     upload = st.session_state.get("pv_image_upload_widget")
     if upload is None:
         return
@@ -187,373 +478,148 @@ def save_uploaded_image() -> None:
         st.session_state["pv_active_image"] = signature
         st.session_state.pop("pv_last_result", None)
 
-
-theme = st.session_state.get("pv_theme", "light")
-if theme == "dark":
-    palette = {
-        "bg": "#0d171d", "bg2": "#111f26", "surface": "#172831", "surface2": "#1b3039",
-        "ink": "#e8efed", "muted": "#9aabae", "line": "#2d4249", "accent": "#55b7a5",
-        "accent_hover": "#6cc8b6", "accent_ink": "#09231f", "hero": "#14272f",
-        "success": "#17372f", "warning": "#3b3222", "danger": "#3d292e",
-        "shadow": "rgba(0,0,0,.20)", "scheme": "dark", "grid": "rgba(135,170,170,.055)",
-    }
-else:
-    palette = {
-        "bg": "#f4f6f2", "bg2": "#edf1ed", "surface": "#ffffff", "surface2": "#f8faf7",
-        "ink": "#1c3038", "muted": "#687a7e", "line": "#d8e1dc", "accent": "#16796e",
-        "accent_hover": "#0f6259", "accent_ink": "#ffffff", "hero": "#e8efeb",
-        "success": "#e9f4ee", "warning": "#faf1df", "danger": "#f8e9e9",
-        "shadow": "rgba(20,42,45,.045)", "scheme": "light", "grid": "rgba(66,105,101,.055)",
-    }
-
-css = r"""
-<style>
-:root, html, body, #root, .stApp, [data-testid="stApp"],
-[data-testid="stAppViewContainer"], [data-testid="stMain"],
-[data-testid="stMainBlockContainer"] {
-  --pv-bg: @BG@; --pv-bg2: @BG2@; --pv-surface: @SURFACE@; --pv-surface2: @SURFACE2@;
-  --pv-ink: @INK@; --pv-muted: @MUTED@; --pv-line: @LINE@; --pv-accent: @ACCENT@;
-  --pv-accent-hover: @ACCENT_HOVER@; --pv-accent-ink: @ACCENT_INK@; --pv-hero: @HERO@;
-  --pv-success: @SUCCESS@; --pv-warning: @WARNING@; --pv-danger: @DANGER@;
-  --pv-shadow: @SHADOW@; --pv-grid: @GRID@;
-  --background-color: @BG@ !important; --secondary-background-color: @SURFACE@ !important;
-  --text-color: @INK@ !important; --primary-color: @ACCENT@ !important;
-  --border-color: @LINE@ !important; color-scheme: @SCHEME@ !important;
-}
-html, body, #root, .stApp, [data-testid="stApp"], [data-testid="stAppViewContainer"],
-[data-testid="stMain"], [data-testid="stMainBlockContainer"] {
-  background-color:var(--pv-bg) !important; color:var(--pv-ink) !important;
-  color-scheme:@SCHEME@ !important;
-}
-[data-testid="stAppViewContainer"] > .main, [data-testid="stMain"],
-[data-testid="stMainBlockContainer"] { background:var(--pv-bg) !important; color:var(--pv-ink) !important; }
-[data-testid="stMainBlockContainer"] { max-width:100% !important; }
-[data-testid="stHeader"], [data-testid="stToolbar"] { background:transparent !important; }
-[data-testid="stDecoration"] { display:none !important; }
-.block-container {
-  width:100% !important; max-width:100% !important; margin:0 auto !important;
-  padding:1.15rem clamp(1rem,3.4vw,3.8rem) 3.2rem !important;
-}
-.stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
-.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stWidgetLabel"],
-.stApp [data-testid="stText"] { color:var(--pv-ink) !important; }
-.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] p {
-  color:var(--pv-muted) !important;
-}
-
-/* Header: product identity and compact utility controls. */
-.pv-topbar { display:flex; align-items:center; gap:13px; min-height:58px; }
-.pv-mark {
-  display:flex; width:46px; height:46px; align-items:center; justify-content:center;
-  background:var(--pv-ink); color:var(--pv-bg) !important; border-radius:8px;
-  font:800 15px/1 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:-.08em;
-  border-bottom:3px solid var(--pv-accent);
-}
-.pv-brand-name { color:var(--pv-ink); font-size:1.2rem; line-height:1.05; letter-spacing:-.045em; font-weight:850; }
-.pv-brand-sub { color:var(--pv-muted); margin-top:5px; font:700 .58rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; }
-.pv-build { color:var(--pv-muted); font:700 .62rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; text-align:right; padding-top:5px; }
-
-/* Buttons and navigation: no default radio circles or decorative emoji. */
-.stButton > button {
-  min-height:40px !important; border-radius:7px !important; border:1px solid var(--pv-line) !important;
-  background:var(--pv-surface) !important; color:var(--pv-ink) !important;
-  font-size:.82rem !important; font-weight:750 !important; box-shadow:none !important;
-  transition:background .14s ease,border-color .14s ease,color .14s ease;
-}
-.stButton > button:hover { border-color:var(--pv-accent) !important; color:var(--pv-accent) !important; }
-.stButton > button[kind="primary"] { background:var(--pv-accent) !important; border-color:var(--pv-accent) !important; color:#fff !important; }
-.stButton > button[kind="primary"] p, .stButton > button[kind="primary"] span { color:#fff !important; }
-.st-key-pv_theme_light_button button, .st-key-pv_theme_dark_button button {
-  width:42px !important; min-width:42px !important; height:40px !important; min-height:40px !important;
-  padding:0 !important; border-radius:8px !important; font-size:1.12rem !important; line-height:1 !important;
-}
-/* Navigasi berada di alur dokumen biasa: ikut bergulir dan tidak sticky/fixed. */
-.pv-nav-caption { position:static !important; }
-.pv-hero-gallery { display:flex; flex-direction:column; gap:10px; min-width:0; }
-.pv-hero-photo-main { position:relative; height:245px; overflow:hidden; border:1px solid var(--pv-line); border-radius:8px; background:var(--pv-surface2); }
-.pv-hero-photo-main img, .pv-photo-card img { display:block; width:100%; height:100%; object-fit:cover; }
-.pv-hero-photo-main img { object-position:center 55%; }
-.pv-photo-overlay { position:absolute; inset:auto 0 0; padding:34px 15px 13px; color:#fff; background:linear-gradient(transparent,rgba(5,20,26,.82)); }
-.pv-photo-overlay strong { display:block; font-size:1rem; letter-spacing:-.02em; }
-.pv-photo-overlay span { display:block; margin-top:3px; color:rgba(255,255,255,.82); font:700 .58rem/1.4 ui-monospace,monospace; letter-spacing:.12em; }
-.pv-hero-photo-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.pv-mini-photo { position:relative; height:105px; border:1px solid var(--pv-line); border-radius:7px; overflow:hidden; background:var(--pv-surface2); }
-.pv-mini-photo img { width:100%; height:100%; display:block; object-fit:cover; }
-.pv-mini-photo span { position:absolute; left:0; right:0; bottom:0; padding:18px 9px 7px; color:#fff; font-size:.7rem; font-weight:800; background:linear-gradient(transparent,rgba(5,20,26,.8)); }
-.pv-photo-credit { color:var(--pv-muted); font:600 .55rem/1.5 ui-monospace,monospace; letter-spacing:.025em; }
-.pv-photo-credit a, .pv-photo-source a { color:var(--pv-accent) !important; text-decoration:none; }
-.pv-photo-section { margin:1.8rem 0 .7rem; }
-.pv-photo-card { height:100%; overflow:hidden; background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:9px; }
-.pv-photo-card .pv-photo-frame { height:205px; overflow:hidden; background:var(--pv-surface2); }
-.pv-photo-card .pv-photo-content { padding:15px 16px 16px; }
-.pv-photo-card .pv-photo-meta { margin-bottom:7px; color:var(--pv-accent); font:800 .57rem/1.5 ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; }
-.pv-photo-card .pv-photo-title { margin-bottom:6px; color:var(--pv-ink); font-size:1.02rem; font-weight:850; letter-spacing:-.025em; }
-.pv-photo-card .pv-photo-copy { min-height:58px; color:var(--pv-muted); font-size:.78rem; line-height:1.6; }
-.pv-photo-card .pv-photo-source { margin-top:12px; padding-top:10px; border-top:1px solid var(--pv-line); color:var(--pv-muted); font-size:.62rem; line-height:1.5; }
-.pv-class-photo { display:grid; grid-template-columns: minmax(200px,.8fr) minmax(0,1.2fr); gap:18px; align-items:stretch; }
-.pv-class-photo img { width:100%; height:100%; min-height:205px; display:block; object-fit:cover; border-radius:6px; }
-@media (max-width: 780px) {
-  .pv-hero-photo-main { height:210px; }
-  .pv-photo-card .pv-photo-frame { height:175px; }
-  .pv-class-photo { grid-template-columns:1fr; }
-}
-.pv-nav-caption { margin:1.0rem 0 .45rem; color:var(--pv-muted); font:700 .59rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
-
-/* Page and layout primitives. */
-.pv-page-heading { margin:1.35rem 0 1.05rem; }
-.pv-eyebrow { color:var(--pv-accent); font:800 .62rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; margin-bottom:7px; }
-.pv-section-title { color:var(--pv-ink); font-size:1.55rem; font-weight:850; letter-spacing:-.045em; line-height:1.16; margin:.2rem 0 .38rem; }
-.pv-section-subtitle { color:var(--pv-muted); font-size:.89rem; line-height:1.7; margin:0 0 .95rem; max-width:900px; }
-.pv-section-gap { height:14px; }
-.pv-section-heading { margin-top:1.6rem; }
-.pv-card { height:100%; padding:19px 20px; background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:10px; box-shadow:0 3px 10px var(--pv-shadow); }
-.pv-eyebrow-label { color:var(--pv-muted); font:750 .59rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; margin-bottom:8px; }
-.pv-card-title { color:var(--pv-ink); font-size:1.07rem; font-weight:800; letter-spacing:-.025em; line-height:1.35; margin-bottom:6px; }
-.pv-card-copy { color:var(--pv-muted); font-size:.82rem; line-height:1.68; }
-.pv-metric { min-height:100px; padding:15px 16px; border-radius:8px; }
-.pv-metric .pv-card-title { font-size:1.2rem; font-weight:850; }
-.pv-feature { min-height:160px; border-radius:8px; }
-.pv-feature-index { color:var(--pv-accent); font:800 .67rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; margin-bottom:17px; }
-.pv-note { margin-top:14px; padding:13px 16px; color:var(--pv-muted); background:var(--pv-bg2); border:1px solid var(--pv-line); border-left:3px solid var(--pv-accent); border-radius:2px 8px 8px 2px; font-size:.79rem; line-height:1.7; }
-.pv-note b { color:var(--pv-ink); }
-.pv-panel-heading { display:flex; align-items:center; gap:10px; margin:.15rem 0 .65rem; color:var(--pv-muted); font:750 .62rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
-.pv-index { display:inline-flex; align-items:center; justify-content:center; width:25px; height:25px; border:1px solid var(--pv-line); border-radius:5px; color:var(--pv-accent); font-size:.67rem; }
-
-/* Hero: restrained editorial layout with a technical specimen panel. */
-.pv-hero {
-  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr); gap:34px; align-items:stretch;
-  padding:clamp(24px,3vw,42px); margin:1.55rem 0 1rem; border:1px solid var(--pv-line);
-  border-radius:11px; background:var(--pv-hero); position:relative; overflow:hidden;
-}
-.pv-hero:before { content:""; position:absolute; top:0; left:0; width:4px; height:100%; background:var(--pv-accent); }
-.pv-hero h1 { color:var(--pv-ink); font-size:clamp(2rem,4.3vw,3.7rem); line-height:1.02; letter-spacing:-.065em; font-weight:900; margin:0 0 18px; max-width:780px; }
-.pv-hero p { color:var(--pv-muted); font-size:.96rem; line-height:1.8; margin:0; max-width:780px; }
-.pv-hero-tags { display:flex; flex-wrap:wrap; gap:7px; margin-top:22px; }
-.pv-tag { border:1px solid var(--pv-line); background:var(--pv-surface); color:var(--pv-muted); border-radius:5px; padding:6px 9px; font:700 .62rem/1.3 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.035em; }
-.pv-spec-panel { background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:8px; padding:18px 19px; align-self:stretch; }
-.pv-spec-head { display:flex; justify-content:space-between; gap:10px; padding-bottom:13px; margin-bottom:4px; border-bottom:1px solid var(--pv-line); color:var(--pv-muted); font:800 .59rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.12em; }
-.pv-spec-row { display:flex; justify-content:space-between; gap:14px; padding:11px 0; border-bottom:1px solid var(--pv-line); }
-.pv-spec-row:last-child { border-bottom:0; padding-bottom:0; }
-.pv-spec-row span { color:var(--pv-muted); font:700 .59rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; }
-.pv-spec-row strong { color:var(--pv-ink); text-align:right; font-size:.79rem; font-weight:800; }
-
-/* Inference result and score comparison. */
-.pv-status { border:1px solid var(--pv-line); border-radius:8px; padding:14px 17px; margin:14px 0; }
-.pv-status-title { color:var(--pv-ink); font-weight:850; font-size:.9rem; margin-bottom:4px; }
-.pv-status-copy { color:var(--pv-muted); font-size:.8rem; line-height:1.65; }
-.pv-status-danger { background:var(--pv-danger); border-color:#bd7a80; }
-.pv-status-warning { background:var(--pv-warning); border-color:#b9975d; }
-.pv-status-success { background:var(--pv-success); border-color:#6a9c87; }
-.pv-result { min-height:220px; padding:21px; background:var(--pv-surface); border:1px solid var(--pv-line); border-top:3px solid var(--pv-accent); border-radius:8px; }
-.pv-result-label { color:var(--pv-muted); font:750 .61rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.13em; text-transform:uppercase; margin-bottom:10px; }
-.pv-result-value { color:var(--pv-ink); font-size:1.8rem; line-height:1.15; font-weight:900; letter-spacing:-.045em; margin-bottom:10px; }
-.pv-result-value.good { color:var(--pv-accent); }
-.pv-result-value.warn { color:#b37d2b; }
-.pv-result-value.bad { color:#c05e69; }
-.pv-score-row { margin:13px 0 16px; }
-.pv-score-head { display:flex; justify-content:space-between; gap:12px; color:var(--pv-ink); font-size:.8rem; font-weight:750; margin-bottom:6px; }
-.pv-score-number { color:var(--pv-muted); font:700 .75rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; }
-.pv-track { height:7px; background:var(--pv-line); border-radius:2px; overflow:hidden; }
-.pv-fill { height:100%; background:var(--pv-accent); border-radius:2px; }
-.pv-footer { border-top:1px solid var(--pv-line); margin-top:32px; padding-top:14px; color:var(--pv-muted); font:650 .59rem/1.8 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; text-align:left; }
-
-/* Streamlit components inherit the active palette. */
-[data-testid="stFileUploader"] { background:var(--pv-surface2) !important; border:1px dashed var(--pv-line) !important; border-radius:8px !important; padding:10px !important; }
-[data-testid="stFileUploaderDropzone"], [data-testid="stFileUploaderDropzone"] > div,
-[data-testid="stFileUploader"] section { background:var(--pv-surface2) !important; color:var(--pv-ink) !important; border-color:var(--pv-line) !important; }
-[data-testid="stFileUploader"] button { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border:1px solid var(--pv-line) !important; }
-[data-testid="stFileUploader"] small, [data-testid="stFileUploaderDropzoneInstructions"] { color:var(--pv-muted) !important; }
-[data-testid="stImage"] img { border-radius:7px; border:1px solid var(--pv-line); }
-[data-testid="stProgress"] > div { background:var(--pv-line) !important; }
-[data-testid="stProgress"] [role="progressbar"] > div { background:var(--pv-accent) !important; }
-[data-testid="stAlert"], [data-testid="stExpander"], [data-testid="stExpander"] details { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border-color:var(--pv-line) !important; }
-[data-testid="stAlert"] p, [data-testid="stAlert"] span { color:var(--pv-ink) !important; }
-input, textarea, select, [data-baseweb="select"] > div, [data-baseweb="input"] > div,
-[data-baseweb="textarea"] textarea, [data-testid="stTextInput"] input,
-[data-testid="stNumberInput"] input { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border-color:var(--pv-line) !important; }
-[data-baseweb="popover"], [data-baseweb="menu"], [role="listbox"] { background:var(--pv-surface) !important; color:var(--pv-ink) !important; }
-[data-baseweb="menu"] *, [role="option"] { color:var(--pv-ink) !important; }
-
-@media (min-width:1500px) { .block-container { padding-left:3.3vw !important; padding-right:3.3vw !important; } }
-@media (max-width:900px) {
-  .pv-hero { grid-template-columns:1fr; gap:18px; }
-  .pv-spec-panel { max-width:none; }
-}
-@media (max-width:640px) {
-  .block-container { padding:.75rem .75rem 2rem !important; }
-  .pv-brand-sub { font-size:.49rem; letter-spacing:.1em; }
-  .pv-mark { width:40px; height:40px; }
-  .pv-hero { padding:22px 18px; }
-  .pv-hero h1 { font-size:2rem; }
-  .pv-card { padding:15px; }
-}
-</style>
-"""
-
-repl = {
-    "@BG@": palette["bg"], "@BG2@": palette["bg2"], "@SURFACE@": palette["surface"],
-    "@SURFACE2@": palette["surface2"], "@INK@": palette["ink"], "@MUTED@": palette["muted"],
-    "@LINE@": palette["line"], "@ACCENT@": palette["accent"],
-    "@ACCENT_HOVER@": palette["accent_hover"], "@ACCENT_INK@": palette["accent_ink"],
-    "@HERO@": palette["hero"], "@SUCCESS@": palette["success"],
-    "@WARNING@": palette["warning"], "@DANGER@": palette["danger"],
-    "@SHADOW@": palette["shadow"], "@SCHEME@": palette["scheme"], "@GRID@": palette["grid"],
-}
-for old_token, new_value in repl.items():
-    css = css.replace(old_token, new_value)
-st.markdown(css, unsafe_allow_html=True)
-
-# Top bar and explicit theme buttons. The active palette is applied before rendering.
-brand_col, spacer_col, theme_col = st.columns([5.3, 2.1, 2.6], vertical_alignment="center")
-with brand_col:
-    st.markdown(
-        '<div class="pv-topbar"><div class="pv-mark">PV</div><div><div class="pv-brand-name">PerahuVision</div><div class="pv-brand-sub">TRADITIONAL MARITIME HERITAGE / COMPUTER VISION</div></div></div>',
-        unsafe_allow_html=True,
+nav_col = st.container()
+with nav_col:
+    page = st.radio(
+        "Navigasi PerahuVision",
+        ["Beranda", "Klasifikasi", "Jenis perahu", "Metodologi", "Tentang"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="pv_navigation",
     )
-with spacer_col:
-    st.markdown('<div class="pv-build">RESEARCH INTERFACE<br>BUILD 1.0 / SULTRA</div>', unsafe_allow_html=True)
-with theme_col:
-    theme_l, theme_d = st.columns(2, gap="small")
-    with theme_l:
-        st.button("☼", key="pv_theme_light_button", type="primary" if theme == "light" else "secondary", use_container_width=True, on_click=set_theme, args=("light",), help="Gunakan tema terang")
-    with theme_d:
-        st.button("☾", key="pv_theme_dark_button", type="primary" if theme == "dark" else "secondary", use_container_width=True, on_click=set_theme, args=("dark",), help="Gunakan tema gelap")
-
-# Button navigation is intentional: it avoids radio-control artifacts and stale widget state.
-page = st.session_state.get("pv_navigation", "Beranda")
-st.markdown('<div class="pv-nav-caption">NAVIGATION / PERAHUVISION</div>', unsafe_allow_html=True)
-nav_items = [
-    ("Beranda", "Beranda", "pv_nav_home"),
-    ("Klasifikasi", "Klasifikasi", "pv_nav_classification"),
-    ("Jenis perahu", "Jenis perahu", "pv_nav_classes"),
-    ("Metodologi", "Metodologi", "pv_nav_method"),
-    ("Tentang", "Tentang", "pv_nav_about"),
-]
-nav_cols = st.columns([1.0, 1.25, 1.22, 1.18, .9], gap="small")
-for col, (target, label, key) in zip(nav_cols, nav_items):
-    with col:
-        st.button(label, key=key, type="primary" if page == target else "secondary", use_container_width=True, on_click=set_page, args=(target,))
-page = st.session_state.get("pv_navigation", "Beranda")
 
 
 def render_card(eyebrow: str, title: str, copy: str = "", extra_class: str = "") -> None:
     st.markdown(
-        f'<div class="pv-card {extra_class}"><div class="pv-eyebrow-label">{html.escape(eyebrow)}</div><div class="pv-card-title">{html.escape(title)}</div><div class="pv-card-copy">{html.escape(copy)}</div></div>',
+        f"""
+        <div class="pv-card {extra_class}">
+          <div class="pv-eyebrow">{eyebrow}</div>
+          <div class="pv-card-title">{title}</div>
+          <div class="pv-card-copy">{copy}</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
 
 def render_footer() -> None:
     st.markdown(
-        '<div class="pv-footer">PERAHUVISION / COMPUTER VISION RESEARCH / SOUTHEAST SULAWESI<br>CLIP ViT-L/14 · PROMPT E7 · ZERO-SHOT IMAGE CLASSIFICATION</div>',
-        unsafe_allow_html=True,
-    )
-
-
-# -----------------------------------------------------------------------------
-# Home
-# -----------------------------------------------------------------------------
-if page == "Beranda":
-    katinting_url = html.escape(BOAT_PHOTOS["Katinting"]["image"], quote=True)
-    bagan_url = html.escape(BOAT_PHOTOS["Bagan Perahu"]["image"], quote=True)
-    koli_url = html.escape(BOAT_PHOTOS["Koli-koli"]["image"], quote=True)
-    st.markdown(
-        f"""
-        <section class="pv-hero">
-          <div>
-            <div class="pv-eyebrow">FIELD STUDY / TRADITIONAL BOAT RECOGNITION</div>
-            <h1>Pengenalan visual perahu tradisional Sulawesi Tenggara.</h1>
-            <p>PerahuVision merupakan demonstrasi klasifikasi citra berbasis vision-language. Citra masukan dibandingkan dengan representasi teks dari tiga kategori perahu menggunakan CLIP ViT-L/14 dan strategi prompt E7.</p>
-            <div class="pv-hero-tags"><span class="pv-tag">MODEL / CLIP ViT-L/14</span><span class="pv-tag">PROMPT / E7</span><span class="pv-tag">TASK / ZERO-SHOT</span></div>
-          </div>
-          <aside class="pv-hero-gallery">
-            <div class="pv-hero-photo-main">
-              <img src="{katinting_url}" alt="{html.escape(BOAT_PHOTOS['Katinting']['alt'], quote=True)}" loading="lazy">
-              <div class="pv-photo-overlay"><strong>Katinting</strong><span>DOCUMENTED BOAT / RAHA, SOUTHEAST SULAWESI</span></div>
-            </div>
-            <div class="pv-hero-photo-pair">
-              <div class="pv-mini-photo"><img src="{bagan_url}" alt="{html.escape(BOAT_PHOTOS['Bagan Perahu']['alt'], quote=True)}" loading="lazy"><span>Bagan Perahu</span></div>
-              <div class="pv-mini-photo"><img src="{koli_url}" alt="{html.escape(BOAT_PHOTOS['Koli-koli']['alt'], quote=True)}" loading="lazy"><span>Koli-koli</span></div>
-            </div>
-            <div class="pv-photo-credit">FOTO REFERENSI · SUMBER ASLI DICANTUMKAN PADA KATALOG KATEGORI</div>
-          </aside>
-        </section>
+        """
+        <div class="pv-footer">
+          PERAHUVISION · DEMONSTRASI PENELITIAN COMPUTER VISION · SULAWESI TENGGARA<br>
+          OpenAI CLIP ViT-L/14 · Prompt E7 · Zero-shot image classification
+        </div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.markdown('<div class="pv-eyebrow">MODEL OVERVIEW / CONFIGURATION</div>', unsafe_allow_html=True)
-    stat_cols = st.columns(4, gap="small")
-    stats = [
-        ("Visual encoder", "ViT-L/14", "OpenAI CLIP"),
-        ("Prompt strategy", "E7", "Dua deskripsi untuk setiap kelas"),
-        ("Label space", "03 kelas", "Katinting · Bagan · Koli-koli"),
-        ("Inference engine", "ONNX Runtime", "Eksekusi pada server aplikasi"),
-    ]
-    for col, item in zip(stat_cols, stats):
-        with col:
-            render_card(*item, extra_class="pv-metric")
 
+# -----------------------------------------------------------------------------
+# Beranda
+# -----------------------------------------------------------------------------
+if page == "Beranda":
     st.markdown(
-        '<div class="pv-photo-section"><div class="pv-eyebrow">VISUAL FIELD REFERENCES / LABEL SPACE</div><div class="pv-section-title">Tiga kategori perahu</div><div class="pv-section-subtitle">Foto dokumentasi memperlihatkan karakter visual yang menjadi acuan tiga label pada sistem klasifikasi.</div></div>',
+        """
+        <div class="pv-hero">
+          <div class="pv-hero-copy">
+            <div class="pv-kicker">Vision-language · Zero-shot image classification</div>
+            <h1>Mengenali perahu.<br>Memahami karakter visualnya.</h1>
+            <p>PerahuVision membantu mengenali tiga jenis perahu tradisional Sulawesi Tenggara melalui citra. Sistem menggunakan OpenAI CLIP ViT-L/14 dengan strategi prompt E7, tanpa pelatihan ulang pada dataset aplikasi.</p>
+            <div class="pv-chip-row">
+              <span class="pv-chip">◈ CLIP ViT-L/14</span>
+              <span class="pv-chip">✳ Prompt E7</span>
+              <span class="pv-chip">⌁ 3 kategori perahu</span>
+            </div>
+          </div>
+          <div class="pv-hero-art" aria-hidden="true">
+            <div class="pv-orbit">
+              <div class="pv-boat-mark">🛶</div>
+              <div class="pv-orbit-label">MARITIME AI</div>
+            </div>
+          </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
-    photo_cols = st.columns(3, gap="medium")
-    photo_copy = {
-        "Katinting": "Perahu kayu bermotor untuk mobilitas dan aktivitas nelayan di wilayah pesisir.",
-        "Bagan Perahu": "Kapal bagan apung dengan rangka dan jaring angkat untuk penangkapan ikan.",
-        "Koli-koli": "Perahu kayu kecil dan ramping yang dikenal dalam tradisi bahari masyarakat Buton.",
-    }
-    for photo_col, name in zip(photo_cols, CLASSES):
-        photo = BOAT_PHOTOS[name]
-        image_url = html.escape(photo["image"], quote=True)
-        source_url = html.escape(photo["source"], quote=True)
-        with photo_col:
+
+    stat_cols = st.columns(4)
+    stats = [
+        ("Model visual", "ViT-L/14", "OpenAI CLIP"),
+        ("Strategi prompt", "E7", "Dua deskripsi per kelas"),
+        ("Kategori", "03 kelas", "Katinting · Bagan · Koli-koli"),
+        ("Inferensi", "ONNX Runtime", "Eksekusi model di server"),
+    ]
+    for col, stat in zip(stat_cols, stats):
+        with col:
+            render_card(stat[0], stat[1], stat[2], "pv-stat")
+
+    st.markdown('<div class="pv-section-title">Yang dapat dilakukan</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pv-section-subtitle">Kenali fitur utama PerahuVision</div>', unsafe_allow_html=True)
+    f1, f2, f3 = st.columns(3)
+    feature_items = [
+        ("📷", "Klasifikasi foto", "Unggah citra perahu dan dapatkan kandidat kelas berdasarkan skor cosine similarity tertinggi."),
+        ("🧭", "Mengenal tiga kelas", "Pelajari karakter visual Katinting, Bagan Perahu, dan Koli-koli sebagai acuan."),
+        ("🔬", "Metode transparan", "Lihat ringkasan model, prompt E7, preprocessing, dan mekanisme pengambilan keputusan."),
+    ]
+    for col, (icon, title, copy) in zip((f1, f2, f3), feature_items):
+        with col:
             st.markdown(
-                f'''<article class="pv-photo-card">
-                    <div class="pv-photo-frame"><img src="{image_url}" alt="{html.escape(photo['alt'], quote=True)}" loading="lazy"></div>
-                    <div class="pv-photo-content">
-                      <div class="pv-photo-meta">{html.escape(photo['tag'])}</div>
-                      <div class="pv-photo-title">{html.escape(name)}</div>
-                      <div class="pv-photo-copy">{html.escape(photo_copy[name])}</div>
-                      <div class="pv-photo-source">Foto: {html.escape(photo['credit'])}<br><a href="{source_url}" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></div>
-                    </div>
-                </article>''',
+                f"""
+                <div class="pv-card pv-feature">
+                  <div class="pv-feature-icon">{icon}</div>
+                  <div class="pv-card-title">{title}</div>
+                  <div class="pv-card-copy">{copy}</div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
-    st.markdown('<div class="pv-note"><b>Catatan penggunaan.</b> Gunakan citra yang memperlihatkan bentuk perahu secara jelas. Skor cosine similarity menunjukkan kedekatan embedding gambar dan teks, bukan probabilitas atau akurasi.</div>', unsafe_allow_html=True)
-    st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
-    st.button("Buka workspace klasifikasi  →", type="primary", use_container_width=False, key="go_classify", on_click=go_to_classification)
+    st.markdown(
+        """
+        <div class="pv-cta">
+          <div class="pv-card-title">Mulai eksplorasi visual perahu</div>
+          <div class="pv-card-copy">Gunakan foto yang menampilkan bentuk perahu dengan jelas, tidak terlalu jauh, dan tidak tertutup objek lain.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.button(
+        "✦ Buka klasifikasi →",
+        type="primary",
+        use_container_width=True,
+        key="go_classify",
+        on_click=go_to_classification,
+    )
 
 # -----------------------------------------------------------------------------
-# Classification workspace — original inference logic retained
+# Klasifikasi gambar
 # -----------------------------------------------------------------------------
 elif page == "Klasifikasi":
+    st.markdown('<div class="pv-section-title">Klasifikasi gambar</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="pv-page-heading"><div class="pv-eyebrow">WORKSPACE / IMAGE INFERENCE</div><div class="pv-section-title">Klasifikasi gambar</div><div class="pv-section-subtitle">Uji satu citra terhadap tiga deskripsi kelas menggunakan embedding CLIP dan cosine similarity.</div></div>',
+        '<div class="pv-section-subtitle">Unggah satu foto perahu. Sistem membandingkan representasi visual gambar dengan representasi teks dari tiga kelas menggunakan cosine similarity.</div>',
         unsafe_allow_html=True,
     )
 
-    metric_cols = st.columns(4, gap="small")
-    metrics = [
-        ("VISUAL ENCODER", "ViT-L/14", "OpenAI CLIP"),
-        ("PROMPT SET", "E7", "2 deskripsi / kelas"),
-        ("LABEL SPACE", "03 kelas", "Katinting · Bagan · Koli-koli"),
-        ("RUNTIME", "ONNX", "CPU Execution Provider"),
-    ]
-    for col, metric in zip(metric_cols, metrics):
-        with col:
-            render_card(metric[0], metric[1], metric[2], "pv-metric")
+    s1, s2 = st.columns(2)
+    with s1:
+        render_card("Model aktif", "ViT-L/14", "OpenAI CLIP")
+    with s2:
+        render_card("Strategi prompt", "E7", "Visual description")
+    s3, s4 = st.columns(2)
+    with s3:
+        render_card("Jumlah kelas", "3 kelas", "Klasifikasi zero-shot")
+    with s4:
+        render_card("Perangkat", "CPU · ONNX Runtime", "Inferensi dilakukan pada server aplikasi")
 
-    st.markdown("<div class='pv-section-gap'></div>", unsafe_allow_html=True)
-    upload_col, config_col = st.columns([1.08, 0.92], gap="large")
+    st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+    upload_col, config_col = st.columns([1.05, 0.95], gap="large")
 
     image = None
     image_bytes = None
     image_name = None
     with upload_col:
-        st.markdown('<div class="pv-panel-heading"><span class="pv-index">01</span><span>INPUT IMAGE</span></div><div class="pv-card-title">Unggah foto perahu</div><div class="pv-card-copy">JPG, JPEG, PNG, atau WEBP · satu citra per analisis</div>', unsafe_allow_html=True)
+        st.markdown('<div class="pv-card-title">01 / Unggah foto perahu</div>', unsafe_allow_html=True)
         selected_upload = st.file_uploader(
             "Pilih satu gambar",
             type=["jpg", "jpeg", "png", "webp"],
@@ -598,7 +664,7 @@ elif page == "Klasifikasi":
             )
 
         analyze = st.button(
-            "Jalankan inferensi",
+            "✦ Analisis gambar",
             type="primary",
             use_container_width=True,
             disabled=image is None,
@@ -609,7 +675,7 @@ elif page == "Klasifikasi":
         st.markdown(
             """
             <div class="pv-card">
-              <div class="pv-panel-heading"><span class="pv-index">02</span><span>MODEL CONFIGURATION</span></div><div class="pv-card-title">Konfigurasi model</div>
+              <div class="pv-card-title">02 / Konfigurasi model</div>
               <div class="pv-eyebrow" style="margin-top:18px">Vision-language model</div>
               <div class="pv-card-title">ViT-L/14</div>
               <div class="pv-card-copy">OpenAI Contrastive Language–Image Pre-training. Model visual digunakan dalam skema zero-shot.</div>
@@ -671,7 +737,7 @@ elif page == "Klasifikasi":
         inference_seconds = saved["inference_seconds"]
         width, height = saved["resolution"]
 
-        st.markdown('<div class="pv-section-heading"><div class="pv-eyebrow">OUTPUT / MODEL RESPONSE</div><div class="pv-section-title">Hasil analisis</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="pv-section-title">Hasil analisis</div>', unsafe_allow_html=True)
         st.markdown('<div class="pv-section-subtitle">Hasil model untuk gambar yang diunggah</div>', unsafe_allow_html=True)
 
         if state == "outside":
@@ -733,7 +799,7 @@ elif page == "Klasifikasi":
             )
 
         with score_col:
-            st.markdown("#### Perbandingan cosine similarity")
+            st.markdown("### Perbandingan skor cosine similarity")
             st.caption(
                 "Angka menunjukkan cosine similarity mentah, bukan probabilitas atau confidence. "
                 "Panjang bilah dinormalisasi hanya untuk membandingkan tiga kelas pada gambar ini."
@@ -772,31 +838,24 @@ elif page == "Klasifikasi":
             unsafe_allow_html=True,
         )
 
-
 # -----------------------------------------------------------------------------
 # Jenis perahu
 # -----------------------------------------------------------------------------
 elif page == "Jenis perahu":
-    st.markdown('<div class="pv-page-heading"><div class="pv-eyebrow">REFERENCE / LABEL SPACE</div><div class="pv-section-title">Kategori perahu</div><div class="pv-section-subtitle">Tiga kategori visual yang digunakan sebagai label pada eksperimen PerahuVision. Foto ditampilkan sebagai referensi visual dan dilengkapi tautan sumber.</div></div>', unsafe_allow_html=True)
-    descriptions = {
-        "Katinting": "Perahu kayu yang menggunakan mesin penggerak, lazim dijumpai pada kegiatan transportasi dan perikanan skala kecil di kawasan pesisir.",
-        "Bagan Perahu": "Unit penangkapan ikan dengan bagan apung, rangka penyangga, lampu, dan jaring angkat yang dioperasikan dari perahu.",
-        "Koli-koli": "Perahu tradisional berukuran kecil dan ramping yang digunakan masyarakat pesisir Buton, termasuk dalam kegiatan lomba perahu tradisional.",
-    }
-    for name in CLASSES:
-        photo = BOAT_PHOTOS[name]
-        image_url = html.escape(photo["image"], quote=True)
-        source_url = html.escape(photo["source"], quote=True)
+    st.markdown('<div class="pv-section-title">Mengenal tiga jenis perahu</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pv-section-subtitle">Ringkasan karakter visual yang digunakan sebagai acuan kelas pada PerahuVision.</div>', unsafe_allow_html=True)
+    for icon, name, description in [
+        ("🛶", "Katinting", INFO["Katinting"]),
+        ("🎣", "Bagan Perahu", INFO["Bagan Perahu"]),
+        ("🚣", "Koli-koli", INFO["Koli-koli"]),
+    ]:
         st.markdown(
-            f'''<article class="pv-card pv-class-photo" style="margin-bottom:14px;padding:12px;">
-                <img src="{image_url}" alt="{html.escape(photo['alt'], quote=True)}" loading="lazy">
-                <div style="padding:8px 10px;align-self:center;">
-                  <div class="pv-eyebrow-label">{html.escape(photo['tag'])}</div>
-                  <div class="pv-card-title" style="font-size:1.25rem">{html.escape(name)}</div>
-                  <div class="pv-card-copy">{html.escape(descriptions[name])}</div>
-                  <div class="pv-photo-source">Foto: {html.escape(photo['credit'])}<br><a href="{source_url}" target="_blank" rel="noopener noreferrer">Lihat sumber dokumentasi ↗</a></div>
-                </div>
-            </article>''',
+            f"""
+            <div class="pv-card" style="margin-bottom:13px;display:flex;gap:17px;align-items:flex-start">
+              <div class="pv-feature-icon">{icon}</div>
+              <div><div class="pv-card-title">{name}</div><div class="pv-card-copy">{description}</div></div>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
@@ -804,31 +863,49 @@ elif page == "Jenis perahu":
 # Metodologi
 # -----------------------------------------------------------------------------
 elif page == "Metodologi":
-    st.markdown('<div class="pv-page-heading"><div class="pv-eyebrow">PIPELINE / MODEL INFERENCE</div><div class="pv-section-title">Metodologi klasifikasi</div><div class="pv-section-subtitle">Alur pemrosesan dari citra masukan sampai keputusan kelas pada skema zero-shot.</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="pv-section-title">Metodologi klasifikasi</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pv-section-subtitle">Alur inferensi zero-shot PerahuVision dari citra masukan hingga keputusan kelas.</div>', unsafe_allow_html=True)
     steps = [
-        ("01", "Input image", "Pengguna mengunggah satu citra dalam format JPG, JPEG, PNG, atau WEBP."),
-        ("02", "Preprocessing", "Citra dikoreksi orientasinya, dikonversi ke RGB, di-resize, di-center-crop menjadi 224 × 224 piksel, lalu dinormalisasi menggunakan statistik CLIP."),
-        ("03", "Visual encoder", "CLIP ViT-L/14 image encoder dalam format ONNX menghasilkan embedding visual citra."),
-        ("04", "Text representation", "Dua prompt E7 untuk setiap kategori di-encode, dirata-ratakan, dinormalisasi, dan disimpan dalam text_e7.npy."),
-        ("05", "Similarity scoring", "Embedding gambar dibandingkan dengan embedding teks setiap kategori menggunakan cosine similarity."),
-        ("06", "Decision layer", f"Argmax menentukan kandidat tertinggi. Skor di bawah {MIN_SCORE:.2f} ditandai di luar kategori; margin di bawah {MIN_MARGIN:.2f} ditandai belum meyakinkan."),
+        ("01", "Input gambar", "Pengguna mengunggah satu gambar perahu dalam format JPG, JPEG, PNG, atau WEBP."),
+        ("02", "Preprocessing", "Gambar diubah ke RGB, di-resize, di-center-crop ke 224 × 224 piksel, lalu dinormalisasi menggunakan statistik preprocessing CLIP."),
+        ("03", "Image encoder CLIP", "CLIP ViT-L/14 image encoder dalam format ONNX menghasilkan representasi visual atau embedding gambar."),
+        ("04", "Embedding teks E7", "Dua deskripsi teks untuk setiap kelas telah di-encode dan dirata-ratakan sebelumnya. Embedding yang tersimpan digunakan saat inferensi."),
+        ("05", "Cosine similarity", "Embedding gambar dibandingkan dengan tiga embedding teks untuk memperoleh skor kemiripan masing-masing kelas."),
+        ("06", "Keputusan", f"Kandidat ditentukan dengan argmax. Skor tertinggi di bawah {MIN_SCORE:.2f} ditandai di luar kategori, sedangkan selisih dua skor teratas di bawah {MIN_MARGIN:.2f} ditandai belum meyakinkan."),
     ]
-    step_cols = st.columns(2, gap="small")
-    for index, (number, title, description) in enumerate(steps):
-        with step_cols[index % 2]:
-            st.markdown(f'<div class="pv-card" style="min-height:145px;margin-bottom:10px"><div class="pv-eyebrow-label">PIPELINE / {number}</div><div class="pv-card-title">{title}</div><div class="pv-card-copy">{description}</div></div>', unsafe_allow_html=True)
-    st.markdown('<div class="pv-note"><b>Interpretasi.</b> Cosine similarity bukan probabilitas. Ambang luar kategori dan ambang hasil ambigu merupakan heuristik awal yang perlu dikalibrasi dengan kumpulan citra validasi, termasuk contoh non-perahu yang terpisah.</div>', unsafe_allow_html=True)
+    for number, title, description in steps:
+        st.markdown(
+            f"""
+            <div class="pv-card" style="display:flex;gap:18px;align-items:flex-start;margin-bottom:12px">
+              <div class="pv-feature-icon" style="color:var(--pv-accent);font-weight:900;font-size:1rem">{number}</div>
+              <div><div class="pv-card-title">{title}</div><div class="pv-card-copy">{description}</div></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        '<div class="pv-note">Skor cosine similarity bukan probabilitas atau confidence. Ambang keputusan yang digunakan pada aplikasi merupakan heuristik awal dan perlu dikalibrasi menggunakan data validasi, termasuk contoh gambar non-perahu.</div>',
+        unsafe_allow_html=True,
+    )
 
 # -----------------------------------------------------------------------------
 # Tentang
 # -----------------------------------------------------------------------------
 elif page == "Tentang":
-    st.markdown('<div class="pv-page-heading"><div class="pv-eyebrow">PROJECT / ABOUT</div><div class="pv-section-title">Tentang PerahuVision</div><div class="pv-section-subtitle">Demonstrasi penelitian computer vision untuk pengenalan tiga kategori perahu tradisional di Sulawesi Tenggara.</div></div>', unsafe_allow_html=True)
-    left, right = st.columns([1.35, .65], gap="large")
-    with left:
-        st.markdown('<div class="pv-card"><div class="pv-eyebrow-label">PROJECT SUMMARY</div><div class="pv-card-title">Vision-language zero-shot classification</div><div class="pv-card-copy">PerahuVision menggunakan OpenAI CLIP ViT-L/14 sebagai visual encoder. Representasi citra dibandingkan dengan embedding teks E7 yang telah disiapkan untuk Katinting, Bagan Perahu, dan Koli-koli. Model visual dijalankan melalui ONNX Runtime, sedangkan embedding teks disimpan secara terpisah.</div></div>', unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="pv-card"><div class="pv-eyebrow-label">SYSTEM STACK</div><div class="pv-spec-row"><span>MODEL</span><strong>CLIP ViT-L/14</strong></div><div class="pv-spec-row"><span>PROMPT</span><strong>E7</strong></div><div class="pv-spec-row"><span>FORMAT</span><strong>ONNX / NPY</strong></div><div class="pv-spec-row"><span>RUNTIME</span><strong>Streamlit</strong></div></div>', unsafe_allow_html=True)
-    st.markdown('<div class="pv-note"><b>Research note.</b> Keluaran sistem dipengaruhi kualitas citra, sudut pengambilan, pencahayaan, ukuran objek, dan kemiripan visual antarkategori. Semua hasil perlu ditinjau secara kritis, khususnya ketika skor berada dekat ambang keputusan.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pv-section-title">Tentang PerahuVision</div>', unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="pv-hero">
+          <div class="pv-kicker">Computer vision · Sulawesi Tenggara</div>
+          <h1>PerahuVision</h1>
+          <p>Demonstrasi klasifikasi zero-shot untuk tiga jenis perahu tradisional: Katinting, Bagan Perahu, dan Koli-koli. Aplikasi menggunakan OpenAI CLIP ViT-L/14 dan strategi prompt E7.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div class="pv-note">Aplikasi ini merupakan demonstrasi penelitian. Keluaran model dapat dipengaruhi kualitas gambar, sudut pengambilan, pencahayaan, ukuran objek, dan kemiripan visual antarkelas. Hasil klasifikasi bukan pengganti pemeriksaan ahli.</div>',
+        unsafe_allow_html=True,
+    )
 
 render_footer()
