@@ -16,7 +16,7 @@ from PIL import Image
 from preprocess import preprocess
 
 # -----------------------------------------------------------------------------
-# Konfigurasi aplikasi
+# Konfigurasi aplikasi — PerahuVision UI v3 (wide layout + reliable theme selector)
 # -----------------------------------------------------------------------------
 st.set_page_config(
     page_title="PerahuVision | Klasifikasi Perahu Tradisional",
@@ -128,20 +128,14 @@ def get_prediction_state(scores: np.ndarray) -> dict:
 # -----------------------------------------------------------------------------
 # Tampilan dan tema
 # -----------------------------------------------------------------------------
-# Tema dikendalikan melalui callback dua tombol agar perubahan state selalu
-# terjadi sebelum halaman dirender ulang. Tema berlaku untuk semua komponen.
-if "pv_theme" not in st.session_state:
-    st.session_state["pv_theme"] = "light"
+# Pilihan tema dibuat sebagai satu widget stateful.
+# Nilai widget dibaca langsung sebelum CSS dibangun sehingga perubahan tema
+# selalu menghasilkan palette yang sesuai pada rerun yang sama.
+if "pv_theme_choice" not in st.session_state:
+    st.session_state["pv_theme_choice"] = "☀️ Terang"
 
-
-def set_theme(theme_name: str) -> None:
-    st.session_state["pv_theme"] = theme_name
-
-
-theme = st.session_state.get("pv_theme", "light")
-
-# Header aplikasi + pilihan tema eksplisit
-brand_col, light_col, dark_col = st.columns([6.2, 1.15, 1.15], vertical_alignment="center")
+# Header brand + kontrol tema berbentuk segmented pill.
+brand_col, theme_col = st.columns([7.5, 2.5], vertical_alignment="center")
 with brand_col:
     st.markdown(
         """
@@ -155,24 +149,16 @@ with brand_col:
         """,
         unsafe_allow_html=True,
     )
-with light_col:
-    st.button(
-        "☀️ Terang",
-        key="pv_theme_light_button",
-        type="primary" if theme == "light" else "secondary",
-        use_container_width=True,
-        on_click=set_theme,
-        args=("light",),
+with theme_col:
+    st.radio(
+        "Tema tampilan",
+        options=["☀️ Terang", "🌙 Gelap"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="pv_theme_choice",
     )
-with dark_col:
-    st.button(
-        "🌙 Gelap",
-        key="pv_theme_dark_button",
-        type="primary" if theme == "dark" else "secondary",
-        use_container_width=True,
-        on_click=set_theme,
-        args=("dark",),
-    )
+
+theme = "dark" if st.session_state.get("pv_theme_choice") == "🌙 Gelap" else "light"
 
 if theme == "dark":
     palette = {
@@ -217,7 +203,9 @@ else:
 
 css = r"""
 <style>
-:root {
+:root, html, body, .stApp, [data-testid="stApp"],
+[data-testid="stAppViewContainer"], [data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
   --pv-bg: @BG@;
   --pv-bg2: @BG2@;
   --pv-surface: @SURFACE@;
@@ -234,20 +222,22 @@ css = r"""
   --pv-warning: @WARNING@;
   --pv-danger: @DANGER@;
   --pv-shadow: @SHADOW@;
-  --background-color: @BG@;
-  --secondary-background-color: @SURFACE@;
-  --text-color: @INK@;
-  --primary-color: @ACCENT@;
-  color-scheme: @SCHEME@;
+  --background-color: @BG@ !important;
+  --secondary-background-color: @SURFACE@ !important;
+  --text-color: @INK@ !important;
+  --primary-color: @ACCENT@ !important;
+  --border-color: @LINE@ !important;
+  color-scheme: @SCHEME@ !important;
 }
 html, body, .stApp, [data-testid="stApp"],
 [data-testid="stAppViewContainer"], [data-testid="stMain"],
 [data-testid="stMainBlockContainer"] {
-  --background-color: @BG@;
-  --secondary-background-color: @SURFACE@;
-  --text-color: @INK@;
-  --primary-color: @ACCENT@;
-  --border-color: @LINE@;
+  --background-color: @BG@ !important;
+  --secondary-background-color: @SURFACE@ !important;
+  --text-color: @INK@ !important;
+  --primary-color: @ACCENT@ !important;
+  --border-color: @LINE@ !important;
+  color-scheme: @SCHEME@ !important;
 }
 html, body, .stApp,
 [data-testid="stApp"],
@@ -260,15 +250,24 @@ html, body, .stApp,
 }
 [data-testid="stAppViewContainer"] > .main,
 [data-testid="stMain"],
-[data-testid="stMainBlockContainer"] {
-  background: radial-gradient(circle at 90% 2%, rgba(40,165,160,.10), transparent 28rem),
+[data-testid="stMainBlockContainer"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+  background: radial-gradient(circle at 90% 2%, rgba(40,165,160,.10), transparent 30rem),
               linear-gradient(145deg, var(--pv-bg), var(--pv-bg2)) !important;
+  color: var(--pv-ink) !important;
 }
+[data-testid="stMainBlockContainer"] { max-width: 100% !important; }
 [data-testid="stHeader"], [data-testid="stToolbar"] { background: transparent !important; }
+[data-testid="stAppViewContainer"] { background-color: var(--pv-bg) !important; }
+[data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"] { color: var(--pv-ink) !important; }
+
 [data-testid="stDecoration"] { display: none !important; }
 .block-container {
-  max-width: 1240px !important;
-  padding: 1.3rem 2.1rem 3.2rem !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 1.35rem clamp(1.15rem, 3.2vw, 3.6rem) 3.4rem !important;
 }
 
 /* Tipografi bawaan Streamlit */
@@ -317,22 +316,40 @@ html, body, .stApp,
 /* Navigasi */
 div[data-testid="stRadio"] > label { display:none !important; }
 div[data-testid="stRadio"] div[role="radiogroup"] {
-  display:flex; flex-wrap:wrap; gap:6px; width:100%;
-  background:var(--pv-surface); border:1px solid var(--pv-line);
-  border-radius:18px; padding:7px; margin:1.15rem 0 1.45rem;
+  display:flex !important; flex-wrap:wrap; align-items:center; gap:7px;
+  width:100%; background:var(--pv-surface) !important;
+  border:1px solid var(--pv-line) !important; border-radius:18px;
+  padding:7px; margin:1.05rem 0 1.45rem;
   box-shadow:0 8px 24px var(--pv-shadow);
 }
+/* Sembunyikan lingkaran radio bawaan Streamlit; label menjadi tab/pill. */
+div[data-testid="stRadio"] div[role="radiogroup"] [data-baseweb="radio"],
+div[data-testid="stRadio"] div[role="radiogroup"] label > div:first-child {
+  display:none !important;
+}
 div[data-testid="stRadio"] div[role="radiogroup"] label {
-  border-radius:12px; padding:9px 16px; margin:0;
-  border:1px solid transparent; color:var(--pv-muted) !important;
-  font-weight:800; transition:all .16s ease;
+  display:flex !important; align-items:center; justify-content:center;
+  border-radius:12px; padding:10px 17px !important; margin:0 !important;
+  min-height:40px; border:1px solid transparent !important;
+  background:transparent !important; color:var(--pv-muted) !important;
+  font-weight:800; cursor:pointer; transition:all .16s ease;
 }
 div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
   background:var(--pv-accent) !important; color:var(--pv-accent-ink) !important;
   border-color:var(--pv-accent) !important;
 }
 div[data-testid="stRadio"] div[role="radiogroup"] label p,
-div[data-testid="stRadio"] div[role="radiogroup"] label span { color:inherit !important; font-size:.87rem; }
+div[data-testid="stRadio"] div[role="radiogroup"] label span,
+div[data-testid="stRadio"] div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
+  color:inherit !important; font-size:.88rem; margin:0 !important;
+}
+/* Tema di header tampil sebagai segmented control ringkas; navigasi tetap punya jarak bawah. */
+.st-key-pv_theme_choice div[data-testid="stRadio"] div[role="radiogroup"] {
+  margin:0 !important; justify-content:flex-end; box-shadow:none;
+}
+.st-key-pv_navigation div[data-testid="stRadio"] div[role="radiogroup"] {
+  margin:1.05rem 0 1.45rem !important; justify-content:flex-start;
+}
 
 /* Hero */
 .pv-hero {
@@ -411,11 +428,20 @@ div[data-testid="stRadio"] div[role="radiogroup"] label span { color:inherit !im
 [data-testid="stProgress"] > div { background:var(--pv-line) !important; }
 [data-testid="stProgress"] [role="progressbar"] > div { background:linear-gradient(90deg,#139a80,#36a5bd) !important; }
 [data-testid="stAlert"] { background:var(--pv-surface) !important; color:var(--pv-ink) !important; border-radius:15px !important; }
-input, textarea, select, [data-baseweb="select"] > div {
+input, textarea, select, [data-baseweb="select"] > div,
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-testid="stDateInput"] input, [data-testid="stTimeInput"] input {
   background-color:var(--pv-surface) !important; color:var(--pv-ink) !important;
   border-color:var(--pv-line) !important;
 }
+[data-testid="stFileUploaderDropzoneInstructions"] { color:var(--pv-muted) !important; }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] span { color:var(--pv-ink) !important; }
+[data-testid="stAlert"] p, [data-testid="stAlert"] span { color:var(--pv-ink) !important; }
 
+@media (min-width: 1500px) {
+  .block-container { padding-left:3.6vw !important; padding-right:3.6vw !important; }
+  .pv-hero { padding: clamp(40px, 3.4vw, 62px); }
+}
 @media (max-width: 850px) {
   .block-container { padding:1rem 1rem 2.2rem !important; }
   .pv-hero { grid-template-columns:1fr; padding:29px 25px; }
@@ -424,6 +450,7 @@ input, textarea, select, [data-baseweb="select"] > div {
   .pv-card { padding:19px; }
 }
 @media (max-width: 560px) {
+  .block-container { padding:.8rem .75rem 2rem !important; }
   .pv-brand-name { font-size:1.05rem; }
   .pv-logo { width:44px; height:44px; flex-basis:44px; }
   .pv-brand-caption { font-size:.52rem; }
@@ -470,7 +497,7 @@ def save_uploaded_image() -> None:
         st.session_state["pv_active_image"] = signature
         st.session_state.pop("pv_last_result", None)
 
-nav_col, _ = st.columns([5.7, 1.3])
+nav_col = st.container()
 with nav_col:
     page = st.radio(
         "Navigasi PerahuVision",
