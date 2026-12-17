@@ -16,7 +16,7 @@ from PIL import Image
 from preprocess import preprocess
 
 # -----------------------------------------------------------------------------
-# Konfigurasi aplikasi — PerahuVision UI v3 (wide layout + reliable theme selector)
+# Konfigurasi aplikasi — PerahuVision UI v5 (field photography and minimal navigation)
 # -----------------------------------------------------------------------------
 st.set_page_config(
     page_title="PerahuVision | Klasifikasi Perahu Tradisional",
@@ -33,6 +33,30 @@ CLASSES = ["Katinting", "Bagan Perahu", "Koli-koli"]
 # Nilai ini tetap perlu divalidasi dengan kumpulan foto kelas dan non-kelas yang terpisah.
 MIN_SCORE = 0.20
 MIN_MARGIN = 0.01
+
+BOAT_PHOTOS = {
+    "Katinting": {
+        "image": "https://muslimahwahdah.or.id/storage/1012/653e58ebd32e2_WhatsApp-Image-2023-10-29-at-19.50.01.jpeg",
+        "source": "https://muslimahwahdah.or.id/sebrangi-lautan-dengan-katinting-ibu-ibu-majelis-taklim-desa-khogholifano-antusias-hadiri-gema-majelis-taklim-di-raha",
+        "credit": "Muslimah Wahdah · dokumentasi kegiatan di Raha",
+        "alt": "Perahu katinting bermotor di perairan Raha, Sulawesi Tenggara",
+        "tag": "PERAHU BERMOTOR",
+    },
+    "Bagan Perahu": {
+        "image": "https://assets-a1.kompasiana.com/items/album/2023/06/27/whatsapp-image-2023-06-25-at-14-58-32-6499cedfe1a1673787431142.jpg?t=o&v=1200",
+        "source": "https://www.kompasiana.com/etika18528/6499da314addee4efe70da22/teknologi-penangkapan-bagan-perahu-untuk-desa-tonyaman-sulawesi-barat",
+        "credit": "Kompasiana · dokumentasi bagan perahu di Desa Tonyaman, Sulawesi Barat",
+        "alt": "Bagan perahu dengan rangka jaring angkat dan lampu penangkapan ikan",
+        "tag": "BAGAN APUNG",
+    },
+    "Koli-koli": {
+        "image": "https://sultrakini.com/2018/08/IMG20180824093822.jpg",
+        "source": "https://sultrakini.com/warga-pasarwajo-meriahkan-lomba-pesona-koli-koli-tradisional/",
+        "credit": "SultraKini · lomba koli-koli tradisional di Pasarwajo, Buton",
+        "alt": "Perahu koli-koli tradisional dalam kegiatan lomba di perairan Buton",
+        "tag": "KANO TRADISIONAL",
+    },
+}
 
 INFO = {
     "Katinting": "Perahu kayu panjang bermotor, biasanya menggunakan mesin tempel atau poros baling-baling di bagian belakang.",
@@ -239,7 +263,40 @@ html, body, #root, .stApp, [data-testid="stApp"], [data-testid="stAppViewContain
 .stButton > button:hover { border-color:var(--pv-accent) !important; color:var(--pv-accent) !important; }
 .stButton > button[kind="primary"] { background:var(--pv-accent) !important; border-color:var(--pv-accent) !important; color:#fff !important; }
 .stButton > button[kind="primary"] p, .stButton > button[kind="primary"] span { color:#fff !important; }
-.st-key-pv_theme_light_button button, .st-key-pv_theme_dark_button button { min-height:36px !important; font-size:.76rem !important; }
+.st-key-pv_theme_light_button button, .st-key-pv_theme_dark_button button {
+  width:42px !important; min-width:42px !important; height:40px !important; min-height:40px !important;
+  padding:0 !important; border-radius:8px !important; font-size:1.12rem !important; line-height:1 !important;
+}
+/* Navigasi berada di alur dokumen biasa: ikut bergulir dan tidak sticky/fixed. */
+.pv-nav-caption { position:static !important; }
+.pv-hero-gallery { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.pv-hero-photo-main { position:relative; height:245px; overflow:hidden; border:1px solid var(--pv-line); border-radius:8px; background:var(--pv-surface2); }
+.pv-hero-photo-main img, .pv-photo-card img { display:block; width:100%; height:100%; object-fit:cover; }
+.pv-hero-photo-main img { object-position:center 55%; }
+.pv-photo-overlay { position:absolute; inset:auto 0 0; padding:34px 15px 13px; color:#fff; background:linear-gradient(transparent,rgba(5,20,26,.82)); }
+.pv-photo-overlay strong { display:block; font-size:1rem; letter-spacing:-.02em; }
+.pv-photo-overlay span { display:block; margin-top:3px; color:rgba(255,255,255,.82); font:700 .58rem/1.4 ui-monospace,monospace; letter-spacing:.12em; }
+.pv-hero-photo-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pv-mini-photo { position:relative; height:105px; border:1px solid var(--pv-line); border-radius:7px; overflow:hidden; background:var(--pv-surface2); }
+.pv-mini-photo img { width:100%; height:100%; display:block; object-fit:cover; }
+.pv-mini-photo span { position:absolute; left:0; right:0; bottom:0; padding:18px 9px 7px; color:#fff; font-size:.7rem; font-weight:800; background:linear-gradient(transparent,rgba(5,20,26,.8)); }
+.pv-photo-credit { color:var(--pv-muted); font:600 .55rem/1.5 ui-monospace,monospace; letter-spacing:.025em; }
+.pv-photo-credit a, .pv-photo-source a { color:var(--pv-accent) !important; text-decoration:none; }
+.pv-photo-section { margin:1.8rem 0 .7rem; }
+.pv-photo-card { height:100%; overflow:hidden; background:var(--pv-surface); border:1px solid var(--pv-line); border-radius:9px; }
+.pv-photo-card .pv-photo-frame { height:205px; overflow:hidden; background:var(--pv-surface2); }
+.pv-photo-card .pv-photo-content { padding:15px 16px 16px; }
+.pv-photo-card .pv-photo-meta { margin-bottom:7px; color:var(--pv-accent); font:800 .57rem/1.5 ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; }
+.pv-photo-card .pv-photo-title { margin-bottom:6px; color:var(--pv-ink); font-size:1.02rem; font-weight:850; letter-spacing:-.025em; }
+.pv-photo-card .pv-photo-copy { min-height:58px; color:var(--pv-muted); font-size:.78rem; line-height:1.6; }
+.pv-photo-card .pv-photo-source { margin-top:12px; padding-top:10px; border-top:1px solid var(--pv-line); color:var(--pv-muted); font-size:.62rem; line-height:1.5; }
+.pv-class-photo { display:grid; grid-template-columns: minmax(200px,.8fr) minmax(0,1.2fr); gap:18px; align-items:stretch; }
+.pv-class-photo img { width:100%; height:100%; min-height:205px; display:block; object-fit:cover; border-radius:6px; }
+@media (max-width: 780px) {
+  .pv-hero-photo-main { height:210px; }
+  .pv-photo-card .pv-photo-frame { height:175px; }
+  .pv-class-photo { grid-template-columns:1fr; }
+}
 .pv-nav-caption { margin:1.0rem 0 .45rem; color:var(--pv-muted); font:700 .59rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
 
 /* Page and layout primitives. */
@@ -358,19 +415,19 @@ with spacer_col:
 with theme_col:
     theme_l, theme_d = st.columns(2, gap="small")
     with theme_l:
-        st.button("Terang", key="pv_theme_light_button", type="primary" if theme == "light" else "secondary", use_container_width=True, on_click=set_theme, args=("light",))
+        st.button("☼", key="pv_theme_light_button", type="primary" if theme == "light" else "secondary", use_container_width=True, on_click=set_theme, args=("light",), help="Gunakan tema terang")
     with theme_d:
-        st.button("Gelap", key="pv_theme_dark_button", type="primary" if theme == "dark" else "secondary", use_container_width=True, on_click=set_theme, args=("dark",))
+        st.button("☾", key="pv_theme_dark_button", type="primary" if theme == "dark" else "secondary", use_container_width=True, on_click=set_theme, args=("dark",), help="Gunakan tema gelap")
 
 # Button navigation is intentional: it avoids radio-control artifacts and stale widget state.
 page = st.session_state.get("pv_navigation", "Beranda")
 st.markdown('<div class="pv-nav-caption">NAVIGATION / PERAHUVISION</div>', unsafe_allow_html=True)
 nav_items = [
-    ("Beranda", "01  Beranda", "pv_nav_home"),
-    ("Klasifikasi", "02  Klasifikasi", "pv_nav_classification"),
-    ("Jenis perahu", "03  Jenis perahu", "pv_nav_classes"),
-    ("Metodologi", "04  Metodologi", "pv_nav_method"),
-    ("Tentang", "05  Tentang", "pv_nav_about"),
+    ("Beranda", "Beranda", "pv_nav_home"),
+    ("Klasifikasi", "Klasifikasi", "pv_nav_classification"),
+    ("Jenis perahu", "Jenis perahu", "pv_nav_classes"),
+    ("Metodologi", "Metodologi", "pv_nav_method"),
+    ("Tentang", "Tentang", "pv_nav_about"),
 ]
 nav_cols = st.columns([1.0, 1.25, 1.22, 1.18, .9], gap="small")
 for col, (target, label, key) in zip(nav_cols, nav_items):
@@ -397,21 +454,28 @@ def render_footer() -> None:
 # Home
 # -----------------------------------------------------------------------------
 if page == "Beranda":
+    katinting_url = html.escape(BOAT_PHOTOS["Katinting"]["image"], quote=True)
+    bagan_url = html.escape(BOAT_PHOTOS["Bagan Perahu"]["image"], quote=True)
+    koli_url = html.escape(BOAT_PHOTOS["Koli-koli"]["image"], quote=True)
     st.markdown(
-        """
+        f"""
         <section class="pv-hero">
           <div>
-            <div class="pv-eyebrow">FIELD STUDY / 01 — TRADITIONAL BOAT RECOGNITION</div>
+            <div class="pv-eyebrow">FIELD STUDY / TRADITIONAL BOAT RECOGNITION</div>
             <h1>Pengenalan visual perahu tradisional Sulawesi Tenggara.</h1>
             <p>PerahuVision merupakan demonstrasi klasifikasi citra berbasis vision-language. Citra masukan dibandingkan dengan representasi teks dari tiga kategori perahu menggunakan CLIP ViT-L/14 dan strategi prompt E7.</p>
             <div class="pv-hero-tags"><span class="pv-tag">MODEL / CLIP ViT-L/14</span><span class="pv-tag">PROMPT / E7</span><span class="pv-tag">TASK / ZERO-SHOT</span></div>
           </div>
-          <aside class="pv-spec-panel">
-            <div class="pv-spec-head"><span>SYSTEM PROFILE</span><span>PV / 001</span></div>
-            <div class="pv-spec-row"><span>VISUAL ENCODER</span><strong>ViT-L/14</strong></div>
-            <div class="pv-spec-row"><span>TEXT STRATEGY</span><strong>E7 · 2 prompts / class</strong></div>
-            <div class="pv-spec-row"><span>LABEL SPACE</span><strong>03 boat categories</strong></div>
-            <div class="pv-spec-row"><span>INFERENCE</span><strong>ONNX Runtime / CPU</strong></div>
+          <aside class="pv-hero-gallery">
+            <div class="pv-hero-photo-main">
+              <img src="{katinting_url}" alt="{html.escape(BOAT_PHOTOS['Katinting']['alt'], quote=True)}" loading="lazy">
+              <div class="pv-photo-overlay"><strong>Katinting</strong><span>DOCUMENTED BOAT / RAHA, SOUTHEAST SULAWESI</span></div>
+            </div>
+            <div class="pv-hero-photo-pair">
+              <div class="pv-mini-photo"><img src="{bagan_url}" alt="{html.escape(BOAT_PHOTOS['Bagan Perahu']['alt'], quote=True)}" loading="lazy"><span>Bagan Perahu</span></div>
+              <div class="pv-mini-photo"><img src="{koli_url}" alt="{html.escape(BOAT_PHOTOS['Koli-koli']['alt'], quote=True)}" loading="lazy"><span>Koli-koli</span></div>
+            </div>
+            <div class="pv-photo-credit">FOTO REFERENSI · SUMBER ASLI DICANTUMKAN PADA KATALOG KATEGORI</div>
           </aside>
         </section>
         """,
@@ -430,16 +494,33 @@ if page == "Beranda":
         with col:
             render_card(*item, extra_class="pv-metric")
 
-    st.markdown('<div class="pv-section-heading"><div class="pv-eyebrow">CAPABILITIES / 02</div><div class="pv-section-title">Ruang kerja penelitian</div><div class="pv-section-subtitle">Fitur utama untuk mengeksplorasi kategori, menguji citra, dan memahami proses pengambilan keputusan model.</div></div>', unsafe_allow_html=True)
-    feature_cols = st.columns(3, gap="small")
-    features = [
-        ("01 / INFERENCE", "Klasifikasi citra", "Uji foto perahu dan amati skor cosine similarity untuk setiap kategori."),
-        ("02 / LABEL SPACE", "Tiga kategori perahu", "Pelajari karakter visual Katinting, Bagan Perahu, dan Koli-koli sebagai kelas penelitian."),
-        ("03 / METHOD", "Metode yang dapat ditelusuri", "Tinjau preprocessing, encoder CLIP, embedding E7, dan aturan keputusan model."),
-    ]
-    for col, item in zip(feature_cols, features):
-        with col:
-            st.markdown(f'<div class="pv-card pv-feature"><div class="pv-feature-index">{item[0]}</div><div class="pv-card-title">{item[1]}</div><div class="pv-card-copy">{item[2]}</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="pv-photo-section"><div class="pv-eyebrow">VISUAL FIELD REFERENCES / LABEL SPACE</div><div class="pv-section-title">Tiga kategori perahu</div><div class="pv-section-subtitle">Foto dokumentasi memperlihatkan karakter visual yang menjadi acuan tiga label pada sistem klasifikasi.</div></div>',
+        unsafe_allow_html=True,
+    )
+    photo_cols = st.columns(3, gap="medium")
+    photo_copy = {
+        "Katinting": "Perahu kayu bermotor untuk mobilitas dan aktivitas nelayan di wilayah pesisir.",
+        "Bagan Perahu": "Kapal bagan apung dengan rangka dan jaring angkat untuk penangkapan ikan.",
+        "Koli-koli": "Perahu kayu kecil dan ramping yang dikenal dalam tradisi bahari masyarakat Buton.",
+    }
+    for photo_col, name in zip(photo_cols, CLASSES):
+        photo = BOAT_PHOTOS[name]
+        image_url = html.escape(photo["image"], quote=True)
+        source_url = html.escape(photo["source"], quote=True)
+        with photo_col:
+            st.markdown(
+                f'''<article class="pv-photo-card">
+                    <div class="pv-photo-frame"><img src="{image_url}" alt="{html.escape(photo['alt'], quote=True)}" loading="lazy"></div>
+                    <div class="pv-photo-content">
+                      <div class="pv-photo-meta">{html.escape(photo['tag'])}</div>
+                      <div class="pv-photo-title">{html.escape(name)}</div>
+                      <div class="pv-photo-copy">{html.escape(photo_copy[name])}</div>
+                      <div class="pv-photo-source">Foto: {html.escape(photo['credit'])}<br><a href="{source_url}" target="_blank" rel="noopener noreferrer">Buka sumber foto ↗</a></div>
+                    </div>
+                </article>''',
+                unsafe_allow_html=True,
+            )
 
     st.markdown('<div class="pv-note"><b>Catatan penggunaan.</b> Gunakan citra yang memperlihatkan bentuk perahu secara jelas. Skor cosine similarity menunjukkan kedekatan embedding gambar dan teks, bukan probabilitas atau akurasi.</div>', unsafe_allow_html=True)
     st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
@@ -696,15 +777,26 @@ elif page == "Klasifikasi":
 # Jenis perahu
 # -----------------------------------------------------------------------------
 elif page == "Jenis perahu":
-    st.markdown('<div class="pv-page-heading"><div class="pv-eyebrow">REFERENCE / LABEL SPACE</div><div class="pv-section-title">Kategori perahu</div><div class="pv-section-subtitle">Tiga kategori visual yang digunakan sebagai label pada eksperimen PerahuVision.</div></div>', unsafe_allow_html=True)
-    class_items = [
-        ("01", "Katinting", INFO["Katinting"], "MOTORBOAT"),
-        ("02", "Bagan Perahu", INFO["Bagan Perahu"], "LIFT-NET FISHING BOAT"),
-        ("03", "Koli-koli", INFO["Koli-koli"], "SMALL WOODEN CANOE"),
-    ]
-    for number, name, description, tag in class_items:
+    st.markdown('<div class="pv-page-heading"><div class="pv-eyebrow">REFERENCE / LABEL SPACE</div><div class="pv-section-title">Kategori perahu</div><div class="pv-section-subtitle">Tiga kategori visual yang digunakan sebagai label pada eksperimen PerahuVision. Foto ditampilkan sebagai referensi visual dan dilengkapi tautan sumber.</div></div>', unsafe_allow_html=True)
+    descriptions = {
+        "Katinting": "Perahu kayu yang menggunakan mesin penggerak, lazim dijumpai pada kegiatan transportasi dan perikanan skala kecil di kawasan pesisir.",
+        "Bagan Perahu": "Unit penangkapan ikan dengan bagan apung, rangka penyangga, lampu, dan jaring angkat yang dioperasikan dari perahu.",
+        "Koli-koli": "Perahu tradisional berukuran kecil dan ramping yang digunakan masyarakat pesisir Buton, termasuk dalam kegiatan lomba perahu tradisional.",
+    }
+    for name in CLASSES:
+        photo = BOAT_PHOTOS[name]
+        image_url = html.escape(photo["image"], quote=True)
+        source_url = html.escape(photo["source"], quote=True)
         st.markdown(
-            f'<div class="pv-card" style="display:grid;grid-template-columns:54px minmax(0,1fr) 190px;gap:15px;align-items:center;margin-bottom:10px"><div class="pv-index" style="width:42px;height:42px;font-size:.75rem">{number}</div><div><div class="pv-card-title">{html.escape(name)}</div><div class="pv-card-copy">{html.escape(description)}</div></div><div class="pv-eyebrow-label" style="text-align:right">{tag}</div></div>',
+            f'''<article class="pv-card pv-class-photo" style="margin-bottom:14px;padding:12px;">
+                <img src="{image_url}" alt="{html.escape(photo['alt'], quote=True)}" loading="lazy">
+                <div style="padding:8px 10px;align-self:center;">
+                  <div class="pv-eyebrow-label">{html.escape(photo['tag'])}</div>
+                  <div class="pv-card-title" style="font-size:1.25rem">{html.escape(name)}</div>
+                  <div class="pv-card-copy">{html.escape(descriptions[name])}</div>
+                  <div class="pv-photo-source">Foto: {html.escape(photo['credit'])}<br><a href="{source_url}" target="_blank" rel="noopener noreferrer">Lihat sumber dokumentasi ↗</a></div>
+                </div>
+            </article>''',
             unsafe_allow_html=True,
         )
 
