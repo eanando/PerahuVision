@@ -22,7 +22,7 @@ st.set_page_config(
     page_title="PerahuVision | Klasifikasi Perahu Tradisional",
     page_icon="🛶",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 RELEASE_URL = "https://github.com/eanando/perahuvision/releases/download/v1.0/"
@@ -189,7 +189,8 @@ css = r"""
 /* Tema dipasang pada root dokumen dan seluruh kontainer Streamlit. */
 :root, html, body, #root, .stApp,
 [data-testid="stApp"], [data-testid="stAppViewContainer"],
-[data-testid="stMain"], [data-testid="stMainBlockContainer"] {
+[data-testid="stMain"], [data-testid="stMainBlockContainer"],
+[data-testid="stSidebar"] {
   --pv-bg: @BG@;
   --pv-bg2: @BG2@;
   --pv-surface: @SURFACE@;
@@ -275,29 +276,80 @@ html, body, #root, .stApp, [data-testid="stApp"],
 .stButton > button[kind="primary"] p,
 .stButton > button[kind="primary"] span { color:var(--pv-accent-ink) !important; }
 
-/* Navigasi halaman menggunakan radio horizontal yang dibuat seperti pill. */
+/* Sidebar dashboard navigation */
+[data-testid="stSidebar"] {
+  min-width: 258px !important;
+  max-width: 258px !important;
+  background:var(--pv-surface) !important;
+  border-right:1px solid var(--pv-line) !important;
+}
+[data-testid="stSidebar"] > div:first-child {
+  background:var(--pv-surface) !important;
+  padding:1.15rem .9rem 1.5rem !important;
+}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.55rem !important; }
+.pv-side-heading {
+  color:var(--pv-muted); font-size:.66rem; font-weight:950;
+  letter-spacing:.17em; text-transform:uppercase;
+  padding:8px 10px 11px; margin:0 0 5px;
+  border-bottom:1px solid var(--pv-line);
+}
 .st-key-pv_navigation div[data-testid="stRadio"] > label { display:none !important; }
 .st-key-pv_navigation div[role="radiogroup"] {
-  display:flex !important; flex-wrap:wrap; align-items:center; gap:7px;
-  width:100%; background:var(--pv-surface) !important;
-  border:1px solid var(--pv-line) !important; border-radius:18px;
-  padding:7px; margin:1.05rem 0 1.45rem;
-  box-shadow:0 8px 24px var(--pv-shadow);
+  display:flex !important; flex-direction:column !important;
+  align-items:stretch !important; gap:6px !important;
+  width:100%; background:transparent !important;
+  border:0 !important; border-radius:0 !important;
+  padding:4px 0 !important; margin:0 !important;
+  box-shadow:none !important;
 }
 .st-key-pv_navigation div[role="radiogroup"] label {
-  display:flex !important; align-items:center; justify-content:center;
-  border-radius:12px; padding:10px 17px !important; margin:0 !important;
-  min-height:40px; border:1px solid transparent !important;
+  display:flex !important; align-items:center !important; justify-content:flex-start !important;
+  width:100% !important; min-height:45px !important;
+  border-radius:11px !important; padding:10px 13px !important;
+  margin:0 !important; border:1px solid transparent !important;
   background:transparent !important; color:var(--pv-muted) !important;
-  font-weight:800; cursor:pointer; transition:all .16s ease;
+  font-weight:750 !important; cursor:pointer !important;
+  transition:background .16s ease, color .16s ease, border-color .16s ease;
+}
+.st-key-pv_navigation div[role="radiogroup"] label:hover {
+  background:var(--pv-bg2) !important; color:var(--pv-ink) !important;
 }
 .st-key-pv_navigation div[role="radiogroup"] label:has(input:checked) {
-  background:var(--pv-accent) !important; color:var(--pv-accent-ink) !important;
-  border-color:var(--pv-accent) !important;
+  background:var(--pv-success) !important; color:var(--pv-accent) !important;
+  border-color:color-mix(in srgb, var(--pv-accent) 26%, transparent) !important;
 }
 .st-key-pv_navigation div[role="radiogroup"] label p,
 .st-key-pv_navigation div[role="radiogroup"] label span { color:inherit !important; }
 .st-key-pv_navigation [data-baseweb="radio"] { background:transparent !important; }
+.st-key-pv_navigation [data-baseweb="radio"] > div:first-child {
+  width:8px !important; height:8px !important; min-width:8px !important;
+  border:1px solid var(--pv-muted) !important; background:transparent !important;
+  margin-right:11px !important;
+}
+.st-key-pv_navigation label:has(input:checked) [data-baseweb="radio"] > div:first-child {
+  border:2px solid var(--pv-accent) !important; background:var(--pv-accent) !important;
+}
+.pv-sidebar-meta {
+  margin-top:18px; padding:14px 13px; border:1px solid var(--pv-line);
+  border-radius:13px; background:var(--pv-bg2);
+}
+.pv-sidebar-meta small {
+  display:block; color:var(--pv-muted); font-size:.61rem; font-weight:900;
+  letter-spacing:.14em; text-transform:uppercase; margin-bottom:6px;
+}
+.pv-sidebar-meta strong { display:block; color:var(--pv-ink); font-size:.88rem; }
+.pv-sidebar-meta span { display:block; color:var(--pv-muted); font-size:.72rem; margin-top:4px; }
+/* Compact icon-only theme switch */
+.st-key-pv_theme_toggle > div { display:flex; justify-content:flex-end; }
+.st-key-pv_theme_toggle button {
+  width:44px !important; min-width:44px !important; height:44px !important;
+  min-height:44px !important; padding:0 !important; border-radius:13px !important;
+  font-size:1.25rem !important; line-height:1 !important;
+  background:var(--pv-surface) !important; border:1px solid var(--pv-line) !important;
+  color:var(--pv-ink) !important; box-shadow:0 5px 15px var(--pv-shadow) !important;
+}
+.st-key-pv_theme_toggle button p { font-size:1.2rem !important; color:var(--pv-ink) !important; }
 
 /* Hero */
 .pv-hero {
@@ -389,6 +441,7 @@ input, textarea, select, [data-baseweb="select"] > div,
   .pv-hero { padding:clamp(40px,3.4vw,62px); }
 }
 @media (max-width: 850px) {
+  [data-testid="stSidebar"] { min-width:220px !important; max-width:220px !important; }
   .block-container { padding:1rem 1rem 2.2rem !important; }
   .pv-hero { grid-template-columns:1fr; padding:29px 25px; }
   .pv-hero-art { display:none; }
@@ -396,6 +449,7 @@ input, textarea, select, [data-baseweb="select"] > div,
   .pv-card { padding:19px; }
 }
 @media (max-width: 560px) {
+  [data-testid="stSidebar"] { min-width: min(82vw, 270px) !important; max-width: min(82vw, 270px) !important; }
   .block-container { padding:.8rem .75rem 2rem !important; }
   .pv-brand-name { font-size:1.05rem; }
   .pv-logo { width:44px; height:44px; flex-basis:44px; }
@@ -419,8 +473,8 @@ for old, new_value in replacements.items():
     css = css.replace(old, new_value)
 st.markdown(css, unsafe_allow_html=True)
 
-# Header ditampilkan setelah stylesheet, sehingga tombol tema langsung memakai palet aktif.
-brand_col, theme_col = st.columns([7.2, 2.8], vertical_alignment="center")
+# Header utama: identitas di kiri, satu tombol tema berbentuk ikon di kanan.
+brand_col, theme_col = st.columns([12, 0.7], vertical_alignment="center")
 with brand_col:
     st.markdown(
         """
@@ -434,33 +488,29 @@ with brand_col:
         """,
         unsafe_allow_html=True,
     )
-with theme_col:
-    light_col, dark_col = st.columns(2, gap="small")
-    with light_col:
-        st.button(
-            "☀️ Terang",
-            key="pv_theme_light_button",
-            type="primary" if theme == "light" else "secondary",
-            use_container_width=True,
-            on_click=set_theme,
-            args=("light",),
-        )
-    with dark_col:
-        st.button(
-            "🌙 Gelap",
-            key="pv_theme_dark_button",
-            type="primary" if theme == "dark" else "secondary",
-            use_container_width=True,
-            on_click=set_theme,
-            args=("dark",),
-        )
 
-# Navigasi antarhalaman
+def toggle_theme() -> None:
+    """Beralih antara tema terang dan gelap melalui satu tombol ikon."""
+    current = st.session_state.get("pv_theme", "light")
+    st.session_state["pv_theme"] = "dark" if current == "light" else "light"
+
+with theme_col:
+    theme_icon = "☀️" if theme == "light" else "🌙"
+    theme_help = "Tema terang aktif — klik untuk beralih ke gelap" if theme == "light" else "Tema gelap aktif — klik untuk beralih ke terang"
+    st.button(
+        theme_icon,
+        key="pv_theme_toggle",
+        help=theme_help,
+        on_click=toggle_theme,
+        type="secondary",
+    )
+
+# Navigasi halaman berada di sidebar kiri, seperti dashboard aplikasi.
 if "pv_navigation" not in st.session_state:
     st.session_state["pv_navigation"] = "Beranda"
 
 def go_to_classification() -> None:
-    """Ubah navigasi melalui callback, sebelum widget radio dirender ulang."""
+    """Pindah ke halaman klasifikasi melalui callback Streamlit."""
     st.session_state["pv_navigation"] = "Klasifikasi"
 
 def save_uploaded_image() -> None:
@@ -478,14 +528,24 @@ def save_uploaded_image() -> None:
         st.session_state["pv_active_image"] = signature
         st.session_state.pop("pv_last_result", None)
 
-nav_col = st.container()
-with nav_col:
+with st.sidebar:
+    st.markdown('<div class="pv-side-heading">MENU UTAMA</div>', unsafe_allow_html=True)
     page = st.radio(
         "Navigasi PerahuVision",
         ["Beranda", "Klasifikasi", "Jenis perahu", "Metodologi", "Tentang"],
-        horizontal=True,
+        horizontal=False,
         label_visibility="collapsed",
         key="pv_navigation",
+    )
+    st.markdown(
+        """
+        <div class="pv-sidebar-meta">
+          <small>Model aktif</small>
+          <strong>CLIP ViT-L/14</strong>
+          <span>Prompt E7 · Zero-shot</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
